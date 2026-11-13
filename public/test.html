@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="sr-Cyrl" data-tema="svetla">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тестирање · Наталија Аранђеловић · Дневник 1915–1918</title>
+  <link rel="icon" href="/img/znak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fontovi.css">
+  <link rel="stylesheet" href="/css/stil.css">
+  <style>
+    body { overflow: auto; display: block; height: auto; }
+    .test { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+    .test h1 { font-family: var(--serif); font-size: 26px; margin-bottom: 4px; }
+    .test > p { color: var(--sek); margin-bottom: 16px; }
+    .alat { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+      padding: 12px 0; background: var(--papir); border-bottom: 1px solid var(--linija); margin-bottom: 18px; }
+    .alat label { font-size: 13px; color: var(--sek); display: flex; gap: 6px; align-items: center; }
+    .alat select { padding: 6px 8px; border: 1px solid var(--linija-jaca); border-radius: 6px; background: var(--povrs); }
+    .alat .stanje { margin-left: auto; font-size: 13px; color: var(--sek); font-variant-numeric: tabular-nums; }
+    .grupa { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--akc); margin: 26px 0 8px; }
+    .stavka { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 220px; gap: 16px; padding: 14px 16px;
+      border: 1px solid var(--linija); border-radius: 8px; background: var(--povrs); margin-bottom: 10px; }
+    .stavka h2 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .stavka h2 small { font-weight: 400; color: var(--sek); margin-left: 6px; }
+    .stavka h3 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--sek); margin-bottom: 4px; }
+    .odgovor { font-family: var(--serif); font-size: 15.5px; line-height: 1.55; white-space: pre-wrap; min-height: 1.5em; }
+    .odgovor.greska { color: var(--visnja); font-style: italic; }
+    .izv { font-size: 12.5px; color: var(--sek); margin-top: 8px; }
+    .izv b { color: var(--mastilo); font-weight: 600; }
+    .ocekivano { font-size: 14px; line-height: 1.5; }
+    .ocena { display: flex; gap: 4px; margin-bottom: 8px; filter: none; opacity: 1; width: auto; height: auto; }
+    .ocena label { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--linija-jaca); border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .ocena input { position: absolute; opacity: 0; pointer-events: none; }
+    .ocena input:checked + label { background: var(--akc); color: var(--na-akcentu); border-color: var(--akc); }
+    .ocena input:focus-visible + label { outline: 2px solid var(--akc); outline-offset: 2px; }
+    .stavka textarea { width: 100%; min-height: 54px; padding: 6px 8px; border: 1px solid var(--linija-jaca); border-radius: 6px; background: var(--papir); font-size: 13px; resize: vertical; }
+    .stavka .dugme-tiho { margin-top: 8px; }
+    @media (max-width: 900px) { .stavka { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="test">
+    <h1>Тестирање одговора</h1>
+    <p>Питања се шаљу једно по једно. Упоредите одговор и изворе са очекиваним понашањем, оцените (1–5) и сачувајте резултате. <a href="/">← назад на дневник</a></p>
+    <div class="alat">
+      <label>Провајдер <select id="provajder"></select></label>
+      <label>Режим <select id="rezim">
+        <option value="">како пише у питању</option>
+        <option value="razgovor">све као Разговор</option>
+        <option value="kustos">све као Кустос</option>
+      </select></label>
+      <button type="button" class="dugme-glavno" id="pokreni-sve">Покрени све</button>
+      <button type="button" class="dugme-tiho" id="zaustavi" disabled>Заустави</button>
+      <button type="button" class="dugme-tiho" id="sacuvaj">Сачувај резултате</button>
+      <span class="stanje" id="stanje" role="status" aria-live="polite"></span>
+    </div>
+    <div id="lista"></div>
+  </main>
+
+  <script type="module">
+    import { razgovor, uzmi, posalji } from '/js/api.js';
+    import { el, $ } from '/js/stanje.js';
+
+    const [pitanja, postavka] = await Promise.all([uzmi('/api/test-pitanja'), uzmi('/api/postavka')]);
+    const rezultati = new Map(); // id → {odgovor, izvori, greska, trajanje_ms, provajder, rezim}
+    let prekid = null;
+    let zaustavljeno = false;
+
+    for (const p of postavka.provajderi) $('#provajder').append(el('option', { value: p, selected: p === postavka.provajder }, p));
+
+    function stavka(p) {
+      const ocena = el('div', { class: 'ocena', role: 'radiogroup', 'aria-label': `Оцена за ${p.id}` },
+        [1, 2, 3, 4, 5].flatMap((n) => [
+          el('input', { type: 'radio', name: `ocena-${p.id}`, id: `o-${p.id}-${n}`, value: n }),
+          el('label', { for: `o-${p.id}-${n}` }, n),
+        ]));
+      return el('section', { class: 'stavka', id: `s-${p.id}` },
+        el('div', {},
+          el('h2', {}, `${p.id} · ${p.pitanje}`, el('small', {}, p.rezim + (p.datum ? ` · ${p.datum}` : ''))),
+          el('h3', {}, 'Одговор'),
+          el('div', { class: 'odgovor', 'data-polje': 'odgovor' }, '—'),
+          el('div', { class: 'izv', 'data-polje': 'izvori' }),
+          el('button', { type: 'button', class: 'dugme-tiho', onclick: () => pokreni(p) }, 'Покрени')),
+        el('div', {}, el('h3', {}, 'Очекивано'), el('p', { class: 'ocekivano' }, p.ocekivano)),
+        el('div', {}, el('h3', {}, 'Оцена 1–5'), ocena,
+          el('textarea', { 'aria-label': `Коментар за ${p.id}`, placeholder: 'Коментар…', 'data-polje': 'komentar' })));
+    }
+
+    let grupa = null;
+    for (const p of pitanja) {
+      if (p.grupa !== grupa) {
+        grupa = p.grupa;
+        $('#lista').append(el('h2', { class: 'grupa' }, grupa));
+      }
+      $('#lista').append(stavka(p));
+    }
+
+    async function pokreni(p) {
+      const s = $(`#s-${p.id}`);
+      const odg = s.querySelector('[data-polje=odgovor]');
+      const izv = s.querySelector('[data-polje=izvori]');
+      const rezim = $('#rezim').value || p.rezim;
+      const r = { odgovor: '', izvori: [], greska: null, provajder: $('#provajder').value, rezim, trajanje_ms: 0 };
+      odg.textContent = '';
+      odg.classList.remove('greska');
+      izv.textContent = '';
+      const pocetak = performance.now();
+      prekid = new AbortController();
+      try {
+        await razgovor({ pitanje: p.pitanje, rezim, datum: rezim === 'dan' ? p.datum : null, provajder: r.provajder, istorija: [] }, {
+          token: (d) => { r.odgovor += d.t; odg.textContent = r.odgovor; },
+          izvori: (d) => { r.izvori = d.izvori; },
+          kraj: (d) => { r.odgovor = d.tekst; odg.textContent = d.tekst; },
+          greska: (d) => { r.greska = d.detalj || d.poruka; },
+        }, prekid.signal);
+      } catch (e) {
+        r.greska = e.message;
+      }
+      r.trajanje_ms = Math.round(performance.now() - pocetak);
+      if (r.greska) {
+        odg.textContent = `Грешка: ${r.greska}`;
+        odg.classList.add('greska');
+      }
+      izv.textContent = '';
+      if (r.izvori.length) {
+        izv.append('Извори: ', ...r.izvori.flatMap((i, n) => [n ? ' · ' : '', el('b', {}, i.datum_tekst), ` ${i.mesto}, стр. ${i.strana_od}`]));
+      } else if (!r.greska) izv.append('Без извора.');
+      izv.append(` (${(r.trajanje_ms / 1000).toFixed(1)} s)`);
+      rezultati.set(p.id, r);
+      return !r.greska;
+    }
+
+    $('#pokreni-sve').addEventListener('click', async () => {
+      zaustavljeno = false;
+      $('#pokreni-sve').disabled = true;
+      $('#zaustavi').disabled = false;
+      let ok = 0;
+      let lose = 0;
+      for (const [n, p] of pitanja.entries()) {
+        if (zaustavljeno) break;
+        $('#stanje').textContent = `${n + 1} / ${pitanja.length} · ${p.id}…`;
+        $(`#s-${p.id}`).scrollIntoView({ block: 'nearest' });
+        (await pokreni(p)) ? ok++ : lose++;
+      }
+      $('#stanje').textContent = `Готово: ${ok} без грешке, ${lose} са грешком${zaustavljeno ? ' (заустављено)' : ''}.`;
+      $('#pokreni-sve').disabled = false;
+      $('#zaustavi').disabled = true;
+    });
+
+    $('#zaustavi').addEventListener('click', () => {
+      zaustavljeno = true;
+      prekid?.abort();
+    });
+
+    $('#sacuvaj').addEventListener('click', async () => {
+      const stavke = pitanja.map((p) => {
+        const s = $(`#s-${p.id}`);
+        const r = rezultati.get(p.id) || {};
+        const ocena = s.querySelector('input[type=radio]:checked');
+        return {
+          ...p,
+          rezim_pokrenut: r.rezim || null,
+          provajder: r.provajder || null,
+          odgovor: r.odgovor || null,
+          izvori: (r.izvori || []).map((i) => ({ id: i.id, strana: i.strana_od, odlomak: i.odlomak })),
+          greska: r.greska || null,
+          trajanje_ms: r.trajanje_ms || null,
+          ocena: ocena ? Number(ocena.value) : null,
+          komentar: s.querySelector('[data-polje=komentar]').value.trim() || null,
+        };
+      });
+      try {
+        const o = await posalji('/api/test-rezultati', { vreme: new Date().toISOString(), provajder: $('#provajder').value, stavke });
+        $('#stanje').textContent = `Сачувано: ${o.fajl}`;
+      } catch (e) {
+        $('#stanje').textContent = `Није сачувано: ${e.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -19,6 +19,7 @@ const temaPoId = new Map(teme.map((t) => [t.id, t]));
 
 const app = express();
 app.disable('x-powered-by');
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
 app.use(express.json({ limit: '200kb' }));
 
 // ---------- ograničenje broja poruka po IP adresi (30 / 10 min) ----------
@@ -27,6 +28,12 @@ const poseteIP = new Map();
 function ogranici(req, res, next) {
   const sad = Date.now();
   const ip = req.ip || 'nepoznat';
+  // lokalni razvoj i stranica /test (32 pitanja zaredom) nisu ograničeni; iza reverznog
+  // proksija postavite TRUST_PROXY=1 da bi se videla prava adresa posetioca
+  if (!process.env.TRUST_PROXY && /^(::1|127\.|::ffff:127\.)/.test(ip)) {
+    next();
+    return;
+  }
   const skoro = (poseteIP.get(ip) || []).filter((t) => sad - t < LIMIT.prozorMs);
   if (skoro.length >= LIMIT.broj) {
     res.status(429).json({ greska: 'Много питања за кратко време — предахните па наставите за који минут.' });

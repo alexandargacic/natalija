@@ -114,7 +114,11 @@ let AnthropicKlasa = null;
 async function anthropicKlijent() {
   if (!klijentAnthropic) {
     AnthropicKlasa = (await import('@anthropic-ai/sdk')).default;
-    klijentAnthropic = new AnthropicKlasa(); // ključ iz okruženja (ANTHROPIC_API_KEY) ili `ant auth login` profila
+    try {
+      klijentAnthropic = new AnthropicKlasa(); // ključ iz okruženja (ANTHROPIC_API_KEY) ili `ant auth login` profila
+    } catch {
+      throw new GreskaLLM('Nedostaje API ključ: upišite ANTHROPIC_API_KEY u .env (ili vratite LLM_PROVIDER=mock).', 'kljuc');
+    }
   }
   return klijentAnthropic;
 }
@@ -169,6 +173,8 @@ async function* anthropic({ system, messages, signal }) {
       if (e instanceof A.BadRequestError) throw new GreskaLLM(`Model je odbio zahtev (400): ${e.message}`, 'zahtev');
       if (e instanceof A.APIConnectionError) throw new GreskaLLM('Nema veze sa modelom.', 'veza');
       if (e instanceof A.APIError) throw new GreskaLLM(`Greška modela (${e.status}).`, 'api');
+      // ostale greške SDK-a pre slanja zahteva: tipično nema ključa (ANTHROPIC_API_KEY)
+      if (e instanceof A.AnthropicError) throw new GreskaLLM('Model nije podešen: upišite ANTHROPIC_API_KEY u .env (ili vratite LLM_PROVIDER=mock).', 'kljuc');
       throw e;
     }
   }
