@@ -5,7 +5,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { trazi, zapisi, zapisPoId, odlomci as sviOdlomci, teme, osnova } from './search.js';
+import { trazi, zapisi, zapisPoId, odlomci as sviOdlomci, teme, predlozi, prozorOko } from './search.js';
 import { sastaviPrompt, formatDatum, gradja, PRVI_DAN, POSLEDNJI_DAN } from './prompt.js';
 import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniProvajder, GreskaLLM } from './llm.js';
 import { latUCir, imaLatinicu, jeEngleski } from './translit.js';
@@ -14,7 +14,6 @@ const KOREN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(KOREN, 'data');
 const PORT = Number(process.env.PORT) || 3100;
 const REZIMI = new Set(['razgovor', 'dan', 'teme', 'kustos']);
-const predlozi = JSON.parse(fs.readFileSync(path.join(DATA, 'predlozi.json'), 'utf8'));
 const temaPoId = new Map(teme.map((t) => [t.id, t]));
 
 const app = express();
@@ -56,33 +55,19 @@ function zapisZaDan(dan) {
     || zapisi.findLast((z) => z.datum_jul <= dan) || zapisi[0];
 }
 
-function recenice(tekst) {
-  return tekst.replace(/\n/g, ' ').match(/[^.!?…]+[.!?…]+[“”"’]*\s*/g) || [tekst];
-}
-
-/** Kratak odlomak (2–4 rečenice) za karticu izvora: oko citata iz odgovora, inače oko reči iz pitanja. */
-function izvuciOdlomak(tekstovi, odgovorCir, upitCir) {
-  const citati = [...odgovorCir.matchAll(/[„"“]([^„“”"]{12,})[“”"]/g)].map((m) => m[1].trim());
-  const osnoveUpita = new Set(upitCir.toLowerCase().split(/[^\p{L}]+/u).filter((r) => r.length > 3).map(osnova));
-  let najbolji = null;
-  for (const tekst of tekstovi) {
-    const rec = recenice(tekst);
-    for (let i = 0; i < rec.length; i++) {
-      const prozor = rec.slice(i, i + 3).join('').trim();
-      let ocena = 0;
-      for (const c of citati) if (prozor.includes(c.slice(0, 40))) ocena += rec[i].includes(c.slice(0, 25)) ? 12 : 8;
-      for (const r of prozor.toLowerCase().split(/[^\p{L}]+/u)) if (r.length > 3 && osnoveUpita.has(osnova(r))) ocena += 1;
-      if (!najbolji || ocena > najbolji.ocena) najbolji = { ocena, tekst: prozor };
-    }
+/** Isečak (do 3 rečenice) za karticu izvora: oko citata iz odgovora, inače najbolji prozor iz pretrage. */
+function izvuciOdlomak(delovi, odgovorCir) {
+  const citati = [...odgovorCir.matchAll(/[„"“]([^„“”"]{12,})[“”"]/g)].map((m) => m[1].trim().slice(0, 40));
+  for (const c of citati) {
+    const o = delovi.find((d) => d.tekst.replace(/\n/g, ' ').includes(c));
+    if (o) return prozorOko(o.tekst, c);
   }
-  let t = najbolji ? najbolji.tekst : '';
-  if (t.length > 520) t = t.slice(0, 500).replace(/\s+\S*$/, '') + '…';
-  return t;
+  return delovi[0]?.isecak || '';
 }
 
-function karticaIzvora(id, prosledjeni, odgovorCir, upitCir) {
+function karticaIzvora(id, prosledjeni, odgovorCir) {
   const z = zapisPoId.get(id);
-  const delovi = prosledjeni.filter((o) => o.entry_id === id).map((o) => o.tekst);
+  const delovi = prosledjeni.filter((o) => o.entry_id === id);
   return {
     id: z.id,
     datum_jul: z.datum_jul,
@@ -95,7 +80,7 @@ function karticaIzvora(id, prosledjeni, odgovorCir, upitCir) {
     mesto: z.mesto,
     strana_od: z.strana_od,
     strana_do: z.strana_do,
-    odlomak: izvuciOdlomak(delovi.length ? delovi : [z.tekst], odgovorCir, upitCir),
+    odlomak: izvuciOdlomak(delovi, odgovorCir),
   };
 }
 
@@ -234,7 +219,7 @@ app.post('/api/chat', ogranici, async (req, res) => {
     const dozvoljeni = [...new Set(nadjeni.odlomci.map((o) => o.entry_id))];
     const izabrani = ids === null ? dozvoljeni.slice(0, 3) : ids.filter((id) => dozvoljeni.includes(id));
     const odgovorCir = imaLatinicu(tekst) && !jeEngleski(pitanje) ? latUCir(tekst) : tekst;
-    const izvori = izabrani.map((id) => karticaIzvora(id, nadjeni.odlomci, odgovorCir, nadjeni.upitCir));
+    const izvori = izabrani.map((id) => karticaIzvora(id, nadjeni.odlomci, odgovorCir));
     posalji('izvori', { izvori });
 
     const temaOdgovora = (tema && tema.id) || nadjeni.teme[0]

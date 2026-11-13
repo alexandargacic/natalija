@@ -45,7 +45,7 @@ Očekivano: 1001 zapis (1915: 72, 1916: 366, 1917: 313, 1918: 250), 1033 odlomka
 npm start
 ```
 
-Zatim otvorite <http://localhost:3100>. Bez ikakvog podešavanja aplikacija radi u **probnom (mock) režimu**: odgovor je sastavljen od najbližeg odlomka iz dnevnika, bez modela i bez troška. To je dovoljno za pregled interfejsa, pretrage i izvora.
+Zatim otvorite <http://localhost:3100>. Bez ikakvog podešavanja aplikacija radi u **probnom (mock) režimu**: bez modela i bez troška. Probni režim ne razume pitanje — samo citira deo zapisa koji pretraga oceni kao najbliži, a kad pogodak nije siguran, to i kaže („Нисам сигурна да сам баш о томе писала…“). Ponuđena pitanja imaju ručno proverene zapise, pa na njih odgovara tačno; za slobodno postavljena pitanja pravi odgovor daje tek model. Ispod polja za unos stoji napomena dok je probni režim uključen.
 
 ## Podešavanje (`.env`)
 
@@ -102,9 +102,20 @@ Prateća građa koja se lako dopunjuje ručno (posle izmene restartujte server):
 | `data/kontekst.md` | kratka hronologija 1915–1918 — **nacrt, da provere istoričari** |
 | `data/teme.json` | teme, ključne reči i okidači u pitanjima |
 | `data/dogadjaji.json` | ključni događaji (npr. ulazak vojske u Ćupriju) → zapisi koji imaju prednost u pretrazi |
-| `data/predlozi.json` | ponuđena pitanja po temama |
+| `data/predlozi.json` | ponuđena pitanja po temama; uz svako su ručno provereni zapisi (`zapisi`) |
+| `data/sinonimi.json` | današnja reč → reč iz dnevnika (avion → аероплан, gospođa → гђа) |
 
 Posle izmene `teme.json` ili `porodica.json` pokrenite `npm run prep` da se oznake u zapisima osveže.
+
+### Provereni zapisi
+
+Pretraga sama bira najbolji deo zapisa, ali za ponuđena pitanja, ključne događaje i članove porodice zapisi su ručno provereni, pa imaju prednost. Referenca se piše na jedan od tri načina:
+
+- `1915-10-22` — ceo zapis tog dana,
+- `1915-10-22#2` — drugi odlomak tog zapisa,
+- `1915-10-22~Истакнусмо сви беле заставе` — odlomak koji sadrži navedenu frazu; isečak na kartici izvora počinje od te rečenice.
+
+Fraza mora doslovno da postoji u tekstu zapisa. Kad dodate novo ponuđeno pitanje u `data/predlozi.json`, dodajte mu i `zapisi` — bez njih će odgovor zavisiti samo od automatske pretrage.
 
 ## Kako se dodaje portret
 

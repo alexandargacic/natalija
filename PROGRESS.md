@@ -76,6 +76,15 @@
 - 8.1: README.md (srpski, latinica): instalacija, `npm run prep`, `npm start`, `.env`, prompt, portret, testiranje, poznata ograničenja.
 - 8.2: Završni pregled: svež tab bez ijedne poruke u konzoli (/ i /test); sve rute vraćaju očekivane statuse (404 za nepostojeći zapis, 400 za dan van opsega); `npm run prep` daje iste podatke (git čist); kontrast AA u obe teme (najniži par: sekundarni tekst na papiru 5,45:1); `prefers-reduced-motion` gasi animacije.
 - Faza 9: ollama provajder je napisan (server/llm.js) ali NIJE testiran; vektorska pretraga, „На данашњи дан“ i TTS nisu rađeni.
+- POPRAVKA PRETRAGE (posle primedbe korisnika da ponuđena pitanja „izbacuju pogrešne podatke“). Uzrok: (1) leksička pretraga je za opšta pitanja vraćala duge zapise pune vesti; (2) mock je citirao PRVE rečenice odlomka, a ne deo koji odgovara; (3) isečak na kartici izvora biran je samo po rečima pitanja. Urađeno:
+  - `server/search.js`: 80 najboljih kandidata se ponovo rangira po najboljem „prozoru“ od 3 rečenice (`najboljiProzor`): reči pitanja ponderisane retkošću, ključne reči prepoznate teme, bonus za cenu kad se pita o ceni. Taj prozor je i isečak na kartici (`isecak`) i citat u mock-u. Delilac rečenica ne seče posle rednog broja ni skraćenice („15. фебруара“, „г. Триша“).
+  - `data/predlozi.json`: svih 36 ponuđenih pitanja ima polje `zapisi` — ručno proverene reference oblika `ID`, `ID#deo` ili `ID~фраза` (isečak se uzima oko fraze). Isti oblik važi u `data/dogadjaji.json` i u `data/porodica.json` (polje `zapis`, za pitanja „Ко је …?“). Provereni zapisi poštuju horizont, ali ne i filter teme. Dva pitanja su preformulisana (kuvanje → „Чиме сте хранили децу кад је понестајало намирница?“; Nikolina pisma → „Шта Вам је Никола писао у својим картама?“).
+  - `data/sinonimi.json` (novo): današnja reč → rečnik dnevnika (авион→аероплан, госпођа→гђа, новац→паре/круна…); ključ je početak reči, `$` = cela reč.
+  - Pouzdanost pogotka (`pouzdanost`, `pogodjeno`/`trazeno` grupa reči, `provereno`): mock kaže „О томе сам писала…“ samo za proveren zapis ili kad su pogođene bar 2 grupe; inače „Нисам сигурна да сам баш о томе писала… Најближе што налазим…“.
+  - Mock: granice bez modela (`mockGranice`: provokacije, današnjica, vreme pre/posle dnevnika), porodica („Ко је Мигод?“ iz porodica.json + proveren zapis), Kustos odgovara iz građe i na ponuđena pitanja o deci, Arhivu i granicama izvora; višednevni zapis u režimu dana („Ових дана…“).
+  - UI: u mock režimu ispod polja za unos stoji jasna napomena „Пробни режим — модел још није укључен…“.
+  - Stop-reči proširene; tema „Београд“ se više ne prepoznaje samo po reči „Београд“; engleski upit se ne traži leksički (samo preko teme).
+- PROVERENO kroz živi API (mock): 36/36 ponuđenih pitanja daje odgovarajući zapis (pregledano pojedinačno), 10 pitanja sa kartica tema, 6 pitanja u režimu dana, 6 Kustosovih, 32 test pitanja i 12 slobodnih — bez greške. Poznato: mock i dalje ne „razume“ slobodna pitanja (npr. „Da li ste imali kokoške?“ prvo nađe tuđu kokošku, a pravi zapis je treći) — to rešava tek pravi model, koji dobija svih 6 odlomaka.
 
 ## Sledeći korak
 - v0.1 je gotova sa mock provajderom. Ostalo:

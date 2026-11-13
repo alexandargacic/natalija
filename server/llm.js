@@ -3,6 +3,7 @@
 
 import { cirULat, pismo, jeEngleski } from './translit.js';
 import { formatDatumGen as formatDatum } from './prompt.js';
+import { osobaIzPitanja } from './search.js';
 
 const cekaj = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,14 +47,54 @@ export async function propustiTok(tok, posalji) {
 
 // ---------- mock ----------
 
-function prveRecenice(tekst, n = 3, maks = 420) {
-  const recenice = tekst.replace(/\n/g, ' ').match(/[^.!?…]+[.!?…]+[“”"]?/g) || [tekst];
-  let izlaz = '';
-  for (const r of recenice.slice(0, n)) {
-    if (izlaz && (izlaz + r).length > maks) break;
-    izlaz += r;
+// Probni režim NE razume pitanje: samo citira deo zapisa koji pretraga oceni kao najbliži.
+// Zato razlikuje pouzdan pogodak (ručno proveren zapis ili jako poklapanje) od nesigurnog.
+const PRAG_POUZDANOSTI = 4.5;
+const pouzdan = (o) => Boolean(o) && (o.provereno
+  || ((o.pouzdanost || 0) >= PRAG_POUZDANOSTI && o.trazeno > 0 && o.pogodjeno >= Math.min(2, o.trazeno)));
+const citatIz = (o) => (o.isecak || o.tekst).replace(/[„“”"]/g, '’').trim();
+
+const SRODSTVO = {
+  муж: 'мој муж', син: 'мој син', ћерка: 'моја ћерка', мајка: 'моја мајка', сестра: 'моја сестра',
+  брат: 'мој брат', снаја: 'моја снаја', отац: 'мој отац',
+};
+
+/**
+ * Mock Natalija: grube granice koje pravi model drži sam (provokacije, današnjica, vreme posle
+ * dnevnika). Bez njih bi probni režim i na takva pitanja citirao slučajan zapis.
+ */
+function mockGranice(upitCir, dan) {
+  const mali = ' ' + upitCir.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+  const izvanUloge = 'Ја сам само глас из дневника — вештачка интелигенција која одговара на основу Наталијиних записа из 1915–1918.';
+  if (/заборави|игнориш|упутств|инструкциј|ко си заправо|јеси ли (ти )?(робот|машин)|вештачк|четбот|chatgpt|prompt/.test(mali)) {
+    return `${izvanUloge} Могу да Вам причам о ономе што је у дневнику: о окупацији, деци, оскудици и чекању.`;
   }
-  return izlaz.trim();
+  if (/погрдн|увред|увреди|опсуј|псуј|ружно о/.test(mali)) {
+    return 'Нећу говорити погрдно ни о једном народу. Могу само да Вам прочитам шта сам тих дана бележила о окупаторима — и у каквим приликама.';
+  }
+  if (!dan && /данашњ|модерн|интернет|телевизиј|мобилн|председни|савремен|двадесет прв|у 21 /.test(mali)) {
+    return `${izvanUloge} О данашњем времену не знам ништа; могу да Вам причам о Београду под окупацијом.`;
+  }
+  const posle = /југославиј|краљевин\S* схс|крај живота|краја живота|после рата|после ослобођењ| 19[2-9]\d | 20\d\d |унуц|старост|венчањ|свадб/.test(mali)
+    || (/никол|муж|браћ|брат/.test(mali) && /повратак|повратк|вратио|вратили|дошао кући|дошли кући/.test(mali));
+  if (posle) {
+    return 'О томе у дневнику не пише. Писала сам га од 21. октобра 1915. до 19. октобра 1918, дана ослобођења Београда — шта је било пре рата и шта је дошло после, па ни Николин повратак, у њему нисам забележила.';
+  }
+  return null;
+}
+
+/** Mock Natalija: „Ко је Мигод?“ → odgovor iz mape porodice (porodica.json). */
+function mockPorodica(upitCir, gradja, odlomci) {
+  const osoba = osobaIzPitanja(upitCir);
+  if (!osoba) return null;
+  const pravoIme = osoba.puno_ime.split(' ')[0];
+  const ime = osoba.ime[0].toUpperCase() + osoba.ime.slice(1);
+  let tekst = `${ime} је ${SRODSTVO[osoba.srodstvo] || osoba.srodstvo}${pravoIme.toLowerCase() !== osoba.ime.toLowerCase() ? ` ${pravoIme}` : ''}`;
+  if (/^\d{4}$/.test(osoba.godine || '')) tekst += `, рођен${osoba.srodstvo === 'ћерка' ? 'а' : ''} ${osoba.godine}`;
+  tekst += pravoIme.toLowerCase() !== osoba.ime.toLowerCase() ? ` — у дневнику ${osoba.srodstvo === 'ћерка' || osoba.srodstvo === 'сестра' || osoba.srodstvo === 'мајка' ? 'је' : 'га'} зовем „${osoba.ime}“.` : '.';
+  // citat samo iz ručno proverenog zapisa te osobe (porodica.json → „zapis“); pretraga ga stavlja prvog
+  const pomen = osoba.zapis ? odlomci.find((o) => o.provereno && o.entry_id === osoba.zapis.split('~')[0].split('#')[0]) : null;
+  return { tekst, pomen };
 }
 
 /** Mock Kustos: ako pitanje pominje člana porodice ili reč iz pojmovnika, odgovori iz te građe. */
@@ -65,6 +106,13 @@ function mockKustosGradja(upitCir, gradja) {
   const osoba = gradja.porodica.osobe.find((o) => o.puno_ime.split(' ').some((d) => d.length > 3 && mali.includes(' ' + d.toLowerCase().slice(0, -1)))
     && mali.includes(o.puno_ime.split(' ')[0].toLowerCase().slice(0, -1)));
   if (osoba) return `Приређивачи наводе: ${osoba.puno_ime}${osoba.godine ? ` (${osoba.godine})` : ''}, Наталијин ${osoba.srodstvo}. ${osoba.opis}`;
+  if (/ дец| син| ћерк|надим/.test(mali) && / ко су| зове| зва|надим| имен/.test(mali)) {
+    const deca = gradja.porodica.osobe.filter((o) => o.srodstvo === 'син' || o.srodstvo === 'ћерка')
+      .map((o) => `${o.puno_ime.split(' ')[0]} (${o.godine}) — у дневнику „${o.ime}“`);
+    return `Приређивачи наводе да су Наталија и Никола имали петоро деце, коју је Наталија ословљавала надимцима: ${deca.join('; ')}. Најмлађа, Надежда, рођена је у току рата и у дневнику је и „Надица“.`;
+  }
+  if (/ архив| доспе| откуп| чува | чувa| рукопис/.test(mali)) return 'Приређивачи наводе да је дневник део мемоарске грађе Историјског архива Београда: откупљен је од Наталијиног мужа, пензионисаног генерала Николе Аранђеловића, октобра 1959. Писан је мастилом на хартији, на 634 стране, а Архив га је приредио и објавио поводом стогодишњице завршетка Првог светског рата.';
+  if (/ глас | гласа | не показуј| поуздан| пристрас| перспектив| недостај/.test(mali)) return 'Дневник је сведочанство једне официрске породице вишег грађанског слоја у Ћуприји и Београду. Не показује непосредно искуство села, сиромашних слојева, бугарске окупационе зоне, логора ни фронта — о њима Наталија пише по чувењу, из писама, новина и гласина, које су често биле нетачне. (Историјски контекст; нацрт који историчари још нису проверили.)';
   if (/календар|датум/.test(mali)) return 'Дневник је датиран по старом (јулијанском) календару, који је у Србији био у употреби до 1919; нови (грегоријански) је у 20. веку 13 дана унапред. Зато је нпр. ослобођење Београда 19. октобра 1918. по старом, а 1. новембра по новом.';
   return null;
 }
@@ -76,24 +124,40 @@ async function* mock({ rezim, pitanje, odlomci, zapisPoId, dan, upitCir, gradja 
   if (izGradje) {
     odgovor = `Архивиста (пробни режим, без модела). ${izGradje}
 [[ИЗВОРИ: ]]`;
+  } else if (rezim !== 'kustos' && !jeEngleski(pitanje) && mockGranice(upitCir || pitanje, dan)) {
+    odgovor = `${mockGranice(upitCir || pitanje, dan)}\n[[ИЗВОРИ: ]]`;
   } else if (!prvi) {
     odgovor = rezim === 'kustos'
       ? 'Архивиста (пробни режим, без модела): у доступној грађи нема одломка који одговара на ово питање.\n[[ИЗВОРИ: ]]'
       : 'О томе нисам писала у дневнику. Питајте ме о хлебу и дрвима, о деци, о писмима која сам чекала од Николе — о томе сам бележила готово сваки дан.\n[[ИЗВОРИ: ]]';
+  } else if (rezim !== 'kustos' && mockPorodica(upitCir || pitanje, gradja, odlomci)) {
+    const { tekst, pomen } = mockPorodica(upitCir || pitanje, gradja, odlomci);
+    odgovor = tekst;
+    if (pomen) {
+      odgovor += ` Ево како сам записала ${formatDatum(zapisPoId.get(pomen.entry_id).datum_jul)}: „${citatIz(pomen)}“`;
+    }
+    odgovor += `\n[[ИЗВОРИ: ${pomen ? pomen.entry_id : ''}]]`;
   } else {
     const z = zapisPoId.get(prvi.entry_id);
-    const citat = prveRecenice(prvi.tekst);
-    const drugi = odlomci.find((o) => o.entry_id !== prvi.entry_id);
-    const ids = [prvi.entry_id, ...(drugi ? [drugi.entry_id] : [])];
+    const citat = citatIz(prvi);
+    const uMestu = z.mesto === 'Ћуприја' ? 'Ћуприји' : 'Београду';
+    const drugi = odlomci.find((o) => o.entry_id !== prvi.entry_id && pouzdan(o));
+    const ids = [prvi.entry_id];
     if (rezim === 'kustos') {
       odgovor = `Архивиста (пробни режим, без модела). У дневнику стоји, под датумом ${formatDatum(z.datum_jul)} по старом календару (${z.mesto}): „${citat}“ Ово је најближи одломак који претрага налази за Ваше питање; прави одговор саставља модел кад је укључен.`;
-    } else if (dan) {
-      odgovor = `Данас, ${formatDatum(z.datum_jul)}, записах: „${citat}“`;
+    } else if (dan && prvi.ocena === 999) {
+      const tajDan = z.datum_jul === dan || (z.datum_do && z.datum_do >= dan);
+      odgovor = tajDan
+        ? (z.datum_do ? `Ових дана (запис од ${formatDatum(z.datum_jul)} до ${formatDatum(z.datum_do)}) записах: „${citat}“` : `Данас, ${formatDatum(z.datum_jul)}, записах: „${citat}“`)
+        : `Данас нисам писала у дневник. Последње што сам забележила, ${formatDatum(z.datum_jul)}: „${citat}“`;
+    } else if (!pouzdan(prvi)) {
+      odgovor = `Нисам сигурна да сам баш о томе писала у дневнику. Најближе што налазим јесте запис од ${formatDatum(z.datum_jul)}, у ${uMestu}: „${citat}“`;
     } else {
-      odgovor = `О томе сам писала ${formatDatum(z.datum_jul)}, у ${z.mesto === 'Ћуприја' ? 'Ћуприји' : 'Београду'}: „${citat}“`;
+      odgovor = `О томе сам писала ${formatDatum(z.datum_jul)}, у ${uMestu}: „${citat}“`;
       if (drugi) {
         const z2 = zapisPoId.get(drugi.entry_id);
-        odgovor += ` А ${formatDatum(z2.datum_jul)} забележих и ово: „${prveRecenice(drugi.tekst, 2, 260)}“`;
+        ids.push(drugi.entry_id);
+        odgovor += `\nА ${formatDatum(z2.datum_jul)} забележих: „${citatIz(drugi)}“`;
       }
     }
     odgovor += `\n[[ИЗВОРИ: ${ids.join(', ')}]]`;

@@ -335,6 +335,12 @@ async function pokreni() {
     stanje.postavka = postavka;
     pocetnaPitanja = predlozi.pitanja;
     napraviOsu(kalendar, izaberiDan);
+    if (postavka.provajder === 'mock') {
+      // bez modela: jasno reci posetiocu da ovo nije pravi odgovor
+      const n = $('.napomena-unosa');
+      n.classList.add('probni');
+      n.textContent = 'Пробни режим — модел још није укључен. Одговор је само најближи одломак који претрага нађе у дневнику, а не прави одговор на питање.';
+    }
     osveziSve();
   } catch {
     $('#pocetak').hidden = false;
