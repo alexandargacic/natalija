@@ -9,10 +9,10 @@
 - [x] 1.2 Odvajanje fusnota
 
 ## Faza 2 — Segmentacija i metapodaci
-- [ ] 2.1 scripts/02_segment.py → data/entries.json + scripts/check_corpus.py
-- [ ] 2.2 Gregorijanski datum, dan, praznik; chunks.json
-- [ ] 2.3 porodica.json, teme.json, označavanje tema i osoba
-- [ ] 2.4 scripts/03_registri.py → osobe.json, mesta.json; pojmovnik.json, kontekst.md
+- [x] 2.1 scripts/02_segment.py → data/entries.json + scripts/check_corpus.py
+- [x] 2.2 Gregorijanski datum, dan, praznik; chunks.json
+- [x] 2.3 porodica.json, teme.json, označavanje tema i osoba
+- [x] 2.4 scripts/03_registri.py → osobe.json, mesta.json; pojmovnik.json, kontekst.md
 
 ## Faza 3 — Pretraga
 - [ ] 3.1 server/translit.js + server/search.js (MiniSearch, nadimci, filteri)
@@ -52,6 +52,10 @@
 - 0.2: PDF se zove `izvor/Dnevnik Natalije Arandelovic web.pdf` (drugačije nego u CLAUDE.md) — skripte uzimaju prvi `*.pdf` iz `izvor/`. `Claude Setup.exe` u korenu je ignorisan preko `*.exe` u .gitignore.
 - 1.1: Strana izdanja = indeks PDF strane + 1. Zaglavlja zapisa su MinionPro-Bold 10.5; živi naslovi 8pt kurziv (y<42); prelom reči je meka crtica U+00AD (pouzdano spajanje). `_pages.jsonl` čuva pasuse (`pasusi`: t, b=bold, u=uvučen/novi pasus), `prelom` (reč se nastavlja na sledećoj strani). Pasus se prepoznaje po uvlaci prvog reda. Popravljena 121 reč sa mešanim pismom; 26 ostavljeno (npr. „Verdenа“ = latinično ime + ćirilični nastavak). `_pages.jsonl` je u .gitignore (pravi se iz PDF-a).
 - 1.2: Fusnote = redovi 9pt na dnu, broj 5.2pt; oznaka u tekstu je span 6.1pt sa ciframa → zamenjena sa `⟦N⟧` u `pasusi` (uklonjena iz `tekst`). 194 fusnote = 194 oznake, sve na istoj strani. Eksponenti koji nisu cifre („23ег“, „1ог“) ostaju u tekstu. Strane 225–240 su umetak sa ilustracijama (`ilustracija: true`, natpisi u `natpisi`) — tekst se nastavlja sa 224 na 241.
+- 2.1: **1001 zapis** (1915: 72, 1916: 366, 1917: 313, 1918: 250; Ћуприја 102, Београд 899), ~195.200 reči, bez praznih, datumi monotoni. To je VIŠE od procene ~946 iz CLAUDE.md — procena nije brojala sve varijante zaglavlja; svako od 1001 zaglavlja je proveren bold red sa datumom. Zaglavlje = bold pasus + regex (`parsiraj_zaglavlje`). 41 višednevni zapis („23, 24, 25. октомбар“, „Од 25. јула до 11. августа“) → id = prvi dan, polje `datum_do` = poslednji. Tri štamparske greške u godini automatski ispravljene (polje `napomena`: „у издању је штампана година 1916“). Jedini dupli datum: `1918-03-22-b`. „Нова година 1918“ (naslov) → praznik zapisa 1. jan. 1918.
+- 2.2: Dodatna polja u entries.json: `datum_do`, `dan_racunski` (iz gregorijanskog datuma; kod 38 zapisa se razlikuje od napisanog — uglavnom višednevni), `napomena`, `zaglavlje` (izvorni red). chunks.json: 1033 odlomka, prosečno 189 reči (id `ENTRY#N`), cilj 380, maks. ~450 (14 odlomaka do 530 zbog pripajanja kratkog repa).
+- 2.3: teme.json — 10 tema; ključna reč = početak reči, sa `$` na kraju = cela reč; `prag` = min. broj pogodaka (2). Zapis sa praznikom dobija i temu `vera`. Bez teme 113 zapisa. porodica.json ima `oblici` (padeži za označavanje) i `upit` (proširenje pretrage: Предраг→Драган).
+- 2.4: Registri parsirani preko `get_text("words")` po kolonama (leva kolona x=28/48 po parnosti strane, desna +206): osobe.json 538, mesta.json 387 odrednica, sve parsirano. Dodat `data/predgovor.md` („Reč priređivača“, str. 5–7) — samo za Kustosa. pojmovnik.json: 32 reči (izvor: napomene priređivača ili „kontekst“). kontekst.md označen kao nacrt.
 
 ## Sledeći korak
-- Faza 2.1: scripts/02_segment.py (zaglavlja su bold redovi; ima višednevnih zaglavlja tipa „23, 24, 25. октомбар 1917“, „Од 25. јула до 11. августа 1917“, „Нова година 1918. година“).
+- Faza 3.1: server/translit.js + server/search.js (potreban Node — proveri `node --version`; ako ga nema, instalirati Node LTS).
