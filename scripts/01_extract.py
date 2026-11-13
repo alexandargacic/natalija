@@ -154,8 +154,8 @@ def obradi_stranu(strana, br):
     # telo: pasusi po uvlaci prvog reda
     pasusi = []
     if telo:
-        margina = Counter(round(l["x"]) for l in telo if l["vel"] == 10.5).most_common(1)
-        margina = margina[0][0] if margina else min(round(l["x"]) for l in telo)
+        # leva margina sloga: neparne strane x=28, parne x=48 (uvlaka pasusa +14)
+        margina = 28 if br % 2 else 48
         for l in telo:
             delovi, bold, ukupno = [], 0, 0
             for s in l["spanovi"]:
@@ -181,15 +181,14 @@ def obradi_stranu(strana, br):
                 else:
                     p["t"] = p["t"] + " " + tekst
             else:
-                pasusi.append({"t": tekst, "b": je_bold, "u": uvucen or je_bold})
+                pasusi.append({"t": tekst, "b": je_bold, "u": uvucen})
             if tekst.endswith("-"):
                 stat["red_zavrsava_crticom"] += 1
 
-    prelom = bool(pasusi) and pasusi[-1]["t"].endswith(SHY)
     for p in pasusi:
-        if prelom and p is pasusi[-1]:
-            p["t"] = p["t"][:-1]
+        p["p"] = p["t"].endswith(SHY)  # pasus se završava prelomljenom rečju
         p["t"] = normalizuj_pismo(sredi(p["t"].replace(SHY, "")))
+    prelom = bool(pasusi) and pasusi[-1]["p"]
     pasusi = [p for p in pasusi if p["t"]]
     for p in pasusi:
         for lose, dobro in ISPRAVKE.items():
