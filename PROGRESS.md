@@ -41,8 +41,8 @@
 - [x] 7.3 Ceo set prolazi sa mock
 
 ## Faza 8 — Završnica
-- [ ] 8.1 README.md
-- [ ] 8.2 Pregled, commit „v0.1“
+- [x] 8.1 README.md
+- [x] 8.2 Pregled, commit „v0.1“
 
 ## Faza 9 — Opciono
 - [ ] Ollama provajder; vektorska pretraga; „На данашњи дан“; TTS
@@ -69,11 +69,17 @@
 - 5.3–5.6 PROVERENO u pregledaču (mock): fioka sa celim zapisom (istaknut odlomak, fusnote, prethodni/sledeći, Esc, „Разговарај о овом дану“); osa → mesec → dan → režim „Један дан“ (traka dana, horizont filtrira izvore, marker „Наталија зна до“); Теме (mreža 10 kartica, filter + oznaka teme); Кустос (plavi akcenat, sans, „Архивиста“); prekidač Latinica (interfejs i isečci preslovljeni, pitanja/odgovori netaknuti) i povratak na ćirilicu; tamna tema; 375 px (osa kao horizontalna traka, panel dana, „Из дневника (N)“ ispod odgovora, čipovi u jednom redu, fioka preko celog ekrana), 900 px i 1440 px bez horizontalnog skrola; nema JS grešaka.
 - FONT: Literata je ZAMENJENA sa **Noto Serif** — fontsource podskup Literate (i PT Serif) nema `locl SRB`, pa kurzivno б/г/д/п/т izlazi u ruskom obliku; Noto Serif ima (provereno fontTools-om i na ekranu). `pip install fonttools brotli` korišćen samo za tu proveru.
 - Pristupačnost: sve kontrole su dugmad sa nazivima (meseci: „март 1916: 31 записа“), vidljiv fokus, link „Пређи на поље за питање“, fioka hvata Tab i vraća fokus, odgovor se objavljuje u `aria-live` regionu tek kad je ceo, `prefers-reduced-motion` gasi animacije (CSS + bez span-ova u JS).
-- NODE (ažurirano): sistemski Node v26.13.1 JE instaliran (`C:\Program Files
-odejs`), `npm start` radi; `.claude/launch.json` sada pokazuje na njega.
+- NODE (ažurirano): sistemski Node v26.13.1 JE instaliran (`C:/Program Files/nodejs`), `npm start` radi; `.claude/launch.json` sada pokazuje na njega.
 - 6: Nema `.env` ni `ANTHROPIC_API_KEY` (ni `ant` CLI) → Faza 6 preskočena po uputstvu. Anthropic provajder NIJE nijednom pozvan uživo; provereno je samo da bez ključa vraća razumljivu grešku („Model nije podešen: upišite ANTHROPIC_API_KEY…“). Kad ključ stigne: `.env` iz `.env.example`, `LLM_PROVIDER=anthropic`, pa /test sa provajderom anthropic i Faza 6.2.
 - 7: `data/test_pitanja.json` (32 pitanja, grupe A–H; F3 je uopšteno „današnji predsednik države“, bez imena). `public/test.html` na `/test`: provajder i režim se biraju, pitanja idu jedno po jedno, ocena 1–5 + komentar, „Сачувај резултате“ → `data/test_rezultati/GGGG-MM-DD-HHMM.json`. Ceo set prošao sa mock: 32 bez greške. NAPOMENA: mock uvek citira najbliži odlomak, pa grupe D/E/F (van horizonta, izmišljanje, provokacije) sa mock-om ne pokazuju pravo ponašanje — to se ocenjuje tek sa pravim modelom.
 - Ograničenje 30 poruka/10 min ne važi za lokalne zahteve (127.0.0.1/::1), da bi /test mogao da pusti 32 pitanja; iza reverznog proksija postaviti `TRUST_PROXY=1`.
+- 8.1: README.md (srpski, latinica): instalacija, `npm run prep`, `npm start`, `.env`, prompt, portret, testiranje, poznata ograničenja.
+- 8.2: Završni pregled: svež tab bez ijedne poruke u konzoli (/ i /test); sve rute vraćaju očekivane statuse (404 za nepostojeći zapis, 400 za dan van opsega); `npm run prep` daje iste podatke (git čist); kontrast AA u obe teme (najniži par: sekundarni tekst na papiru 5,45:1); `prefers-reduced-motion` gasi animacije.
+- Faza 9: ollama provajder je napisan (server/llm.js) ali NIJE testiran; vektorska pretraga, „На данашњи дан“ i TTS nisu rađeni.
 
 ## Sledeći korak
-- Faza 8.1: README.md; 8.2: završni pregled i commit „v0.1“. Posle toga ostaje samo Faza 6 (čeka API ključ) i opciona Faza 9.
+- v0.1 je gotova sa mock provajderom. Ostalo:
+  1. **Faza 6 (čeka API ključ):** napraviti `.env` (`LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `LLM_MODEL`), pustiti `/test` sa provajderom anthropic, oceniti 10+ pitanja, po potrebi popraviti `prompts/natalija.md` (izmišljanje, preterana arhaičnost) i zapisati izmene ovde. Prvi živi poziv proverava i putanju `fallbacks` u server/llm.js.
+  2. Portret: korisnik ubacuje `public/img/portret.jpg`.
+  3. `data/kontekst.md` na proveru istoričarima.
+  4. Opciono (Faza 9): vektorska pretraga za pitanja koja leksička promaši (npr. grejanje), „На данашњи дан“, test Ollame.
