@@ -144,7 +144,9 @@ def napravi_oznacivace():
     porodica = ucitaj_json("porodica.json", {"osobe": []})
     re_teme = []
     for t in teme:
-        delovi = [re.escape(k.lower()) for k in t["kljucne_reci"]]
+        # ključna reč je početak reči; sa „$“ na kraju mora da bude cela reč
+        delovi = [re.escape(k[:-1].lower()) + "(?![а-яёјљњћђџ])" if k.endswith("$") else re.escape(k.lower())
+                  for k in t["kljucne_reci"]]
         re_teme.append((t["id"], re.compile(r"(?<![а-яёјљњћђџ])(?:" + "|".join(delovi) + ")"), t.get("prag", 1)))
     re_osobe = []
     for o in porodica.get("osobe", []):
@@ -247,6 +249,8 @@ def main():
         greg = zag["d1"] + timedelta(days=13)
         dan_racun = DANI[greg.weekday()]
         teme, osobe = oznaci(tekst, re_teme, re_osobe)
+        if zag["praznik"] and "vera" not in teme and any(t[0] == "vera" for t in re_teme):
+            teme.append("vera")
         zapis = {
             "id": zid,
             "datum_jul": osnovni,
