@@ -136,6 +136,8 @@ app.get('/api/postavka', (_req, res) => {
     portret: portret ? `/img/${portret}` : null,
     provajder: podrazumevaniProvajder(),
     provajderi: dostupniProvajderi(),
+    // polje za slobodno pitanje: bez modela (mock) je sakriveno, osim ako se izričito traži SLOBODAN_UNOS=on
+    slobodanUnos: process.env.SLOBODAN_UNOS === 'on' || (process.env.SLOBODAN_UNOS !== 'off' && podrazumevaniProvajder() !== 'mock'),
   });
 });
 
@@ -161,7 +163,7 @@ app.get('/api/teme', (_req, res) => {
 app.get('/api/predlozi', (req, res) => {
   const tema = String(req.query.tema || '');
   if (tema && temaPoId.has(tema)) res.json({ tema, pitanja: predloziZaTemu(tema, 3) });
-  else res.json({ tema: null, pitanja: predlozi.filter((p) => p.pocetni).map((p) => p.pitanje), kustos: predloziKustos.map((p) => p.pitanje) });
+  else res.json({ tema: null, pitanja: predlozi.filter((p) => p.pocetni).map((p) => p.pitanje), sva: predlozi.map((p) => p.pitanje), kustos: predloziKustos.map((p) => p.pitanje) });
 });
 
 app.get('/api/zapis/:id', (req, res) => {

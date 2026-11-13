@@ -12,6 +12,7 @@ const koren = document.documentElement;
 const polje = $('#polje');
 let pocetnaPitanja = [];
 let pitanjaKustos = null; // sa servera (predlozi.json); do tada lista ispod
+let svaPitanja = []; // sva ponuđena Natalijina pitanja (za čipove)
 
 const PITANJA_KUSTOS = [
   'Ко је био Никола Аранђеловић?',
@@ -207,10 +208,28 @@ function osveziOznakuTeme() {
     el('button', { type: 'button', onclick: () => { stanje.tema = null; postaviRezim('razgovor'); } }, 'без теме'));
 }
 
+const imaUnos = () => stanje.postavka.slobodanUnos !== false;
+
+/** Tri ponuđena pitanja za trenutni režim (kad server nije predložio svoja). */
+function podrazumevaniCipovi() {
+  if (stanje.rezim === 'kustos') return nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3);
+  if (stanje.rezim === 'dan') return nasumicna(PITANJA_DAN, 3);
+  return nasumicna(svaPitanja.length ? svaPitanja : pocetnaPitanja, 3);
+}
+
 function postaviCipove(pitanja) {
   const c = $('#cipovi');
   c.textContent = '';
   for (const p of pitanja) c.append(el('button', { type: 'button', class: 'cip', title: p, onclick: () => pitaj(naPismu(p)) }, p));
+  // bez polja za unos čipovi su jedini put do sledećeg pitanja: ponudi i druga
+  if (pitanja.length && !imaUnos()) {
+    c.append(el('button', { type: 'button', class: 'cip cip-jos', onclick: () => postaviCipove(podrazumevaniCipovi()) }, 'Друга питања'));
+  }
+}
+
+/** Dok razgovor traje, ponuđena pitanja su uvek pri ruci (npr. posle promene režima). */
+function osveziCipove() {
+  if (!nitJePrazna() && !$('#cipovi').children.length && !(stanje.rezim === 'teme' && stanje.biraTemu)) postaviCipove(podrazumevaniCipovi());
 }
 
 function nasumicna(lista, n) {
@@ -223,6 +242,12 @@ function osveziSve() {
   koren.dataset.rezim = stanje.rezim;
   for (const d of document.querySelectorAll('.rezimi button')) d.setAttribute('aria-pressed', String(d.dataset.rezim === stanje.rezim));
   polje.placeholder = DRZAC[stanje.rezim];
+  if (!imaUnos()) {
+    // bez modela: u režimu dana odgovor je odlomak iz zapisa tog dana, inače pripremljen odgovor
+    $('.napomena-unosa').textContent = stanje.rezim === 'dan'
+      ? 'Изаберите неко од понуђених питања — одговор је одломак из записа изабраног дана. Слободно постављање питања биће могуће кад се укључи модел.'
+      : 'Изаберите неко од понуђених питања — одговори су припремљени на основу дневника. Слободно постављање питања биће могуће кад се укључи модел.';
+  }
   osveziPocetak();
   osveziTrakuDana();
   osveziOznakuTeme();
@@ -238,7 +263,8 @@ function postaviRezim(rezim) {
   postaviCipove([]);
   prikaziNit();
   osveziSve();
-  if (!$('#unos').hidden && matchMedia('(min-width: 760px)').matches) polje.focus({ preventScroll: true });
+  osveziCipove();
+  if (!$('#unos').hidden && imaUnos() && matchMedia('(min-width: 760px)').matches) polje.focus({ preventScroll: true });
   $('#tok').scrollTop = nitJePrazna() ? 0 : $('#tok').scrollHeight;
 }
 
@@ -261,6 +287,7 @@ async function izaberiDan(iso) {
   postaviCipove([]);
   prikaziNit();
   osveziSve();
+  osveziCipove();
   $('#tok').scrollTop = nitJePrazna() ? 0 : $('#tok').scrollHeight;
   if (iso && stanje.danInfo) objavi(`Изабран дан: ${stanje.danInfo.datum_tekst}`);
 }
@@ -336,12 +363,21 @@ async function pokreni() {
     stanje.postavka = postavka;
     pocetnaPitanja = predlozi.pitanja;
     if (predlozi.kustos && predlozi.kustos.length) pitanjaKustos = predlozi.kustos;
+    svaPitanja = predlozi.sva || [];
     napraviOsu(kalendar, izaberiDan);
-    if (postavka.provajder === 'mock') {
-      // bez modela: jasno reci posetiocu da ovo nije pravi odgovor
-      const n = $('.napomena-unosa');
-      n.classList.add('probni');
-      n.textContent = 'Модел још није укључен. Понуђена питања имају припремљене одговоре; на слободно постављено питање добијате само најближи одломак који претрага нађе у дневнику.';
+    const napomena = $('.napomena-unosa');
+    if (!imaUnos()) {
+      // model nije uključen: nema slobodnog unosa, samo ponuđena pitanja (sa pripremljenim odgovorima)
+      $('#unos').classList.add('bez-unosa');
+      napomena.classList.add('probni');
+      const preskoci = $('.preskoci');
+      preskoci.textContent = 'Пређи на понуђена питања';
+      preskoci.href = '#unos';
+      $('#unos').tabIndex = -1;
+    } else if (postavka.provajder === 'mock') {
+      // bez modela, a unos je izričito ostavljen: jasno reci posetiocu šta dobija
+      napomena.classList.add('probni');
+      napomena.textContent = 'Модел још није укључен. Понуђена питања имају припремљене одговоре; на слободно постављено питање добијате само најближи одломак који претрага нађе у дневнику.';
     }
     osveziSve();
   } catch {

@@ -92,11 +92,14 @@
   - Kartica izvora za gotov odgovor: isečak oko navoda iz tog zapisa, inače oko fraze iz `zapisi`.
   - UI: uz gotov odgovor stoji oznaka „припремљен одговор“; napomena u mock režimu: „Модел још није укључен. Понуђена питања имају припремљене одговоре…“.
   - Provereno: 42/42 kroz živi API (tekst, izvori, neprazni isečci), granični slučajevi (latinica, tema, dan, pogrešan režim, `gotovi:false`, slobodno pitanje), i u pregledaču (Разговор, Кустос, Latinica) bez grešaka u konzoli.
+- POLJE ZA UNOS SAKRIVENO BEZ MODELA (odluka korisnika). `/api/postavka` vraća `slobodanUnos`: podrazumevano `true` samo kad provajder nije `mock`; `SLOBODAN_UNOS=on|off` u `.env` to nameće. Kad je `false`: `#unos` dobija klasu `bez-unosa` (CSS krije `.red-unosa`), ostaju čipovi sa ponuđenim pitanjima + čip „Друга питања“ (meša tri nova), a napomena kaže da se bira među ponuđenim pitanjima (u režimu dana: da je odgovor odlomak iz zapisa tog dana). Čipovi se sada uvek popunjavaju kad razgovor već traje (`osveziCipove`), pa posle promene režima nema ćorsokaka. `/api/predlozi` vraća i `sva` (sva Natalijina pitanja).
+- Usput ispravljeno: na ekranima užim od 1100 px panel dana se zatvara posle izbora dana (prekrivao je traku izabranog dana).
+- Provereno u pregledaču (1440 i 375 px): polje se ne vidi, kartice i čipovi rade u Разговор, Кустос i Један дан, „Друга питања“ menja ponudu, povratak u režim sa započetim razgovorom nudi čipove; bez grešaka u konzoli.
 
 ## Sledeći korak
 - Postavka sada radi bez API-ja za ponuđena pitanja (gotovi odgovori) — slobodna pitanja i dalje dobijaju samo najbliži odlomak (mock). Ostalo:
   1. **Pregled gotovih odgovora** u `data/predlozi.json` (Arhiv): ispraviti tekst po potrebi, staviti `pregledano: true`, pa `npm run gotovi` (provera navoda).
-  2. Odluka korisnika: da li polje za slobodan unos ostaje (kao pretraga dnevnika) ili se uklanja dok nema modela.
+  2. Polje za slobodan unos je sakriveno dok nema modela (vraća se samo kad se podesi provajder, ili sa `SLOBODAN_UNOS=on`).
   3. **Faza 6 (čeka API ključ):** `.env` (`LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `LLM_MODEL`), `/test` sa provajderom anthropic, ocena i dorada `prompts/natalija.md`. Prvi živi poziv proverava i putanju `fallbacks` u server/llm.js.
   4. Portret (`public/img/portret.jpg`), `data/kontekst.md` na proveru istoričarima.
   5. Opciono (Faza 9): vektorska pretraga, „На данашњи дан“, test Ollame.

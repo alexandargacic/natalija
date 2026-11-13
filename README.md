@@ -48,7 +48,7 @@ npm start
 Zatim otvorite <http://localhost:3100>. Aplikacija radi i **bez modela i bez API ključa**:
 
 - **Ponuđena pitanja** (kartice na početnom ekranu, teme, čipovi, Kustosova pitanja) imaju **gotove, unapred napisane odgovore** sa navodima iz dnevnika i izvorima. Uz takav odgovor stoji oznaka „припремљен одговор“.
-- **Slobodno postavljeno pitanje** bez modela dobija samo deo zapisa koji pretraga oceni kao najbliži; kad pogodak nije siguran, odgovor to i kaže („Нисам сигурна да сам баш о томе писала…“). Pravi odgovor na slobodna pitanja daje tek model (vidi `.env`).
+- **Polje za slobodno postavljeno pitanje je sakriveno dok model nije uključen** — posetilac bira među ponuđenim pitanjima (čip „Друга питања“ nudi nova). Polje se samo pojavljuje kad se u `.env` podesi model. Ako ga želite i bez modela, stavite `SLOBODAN_UNOS=on`: tada slobodno pitanje dobija samo deo zapisa koji pretraga oceni kao najbliži, a kad pogodak nije siguran, odgovor to i kaže („Нисам сигурна да сам баш о томе писала…“).
 
 ### Gotovi odgovori
 
@@ -86,6 +86,7 @@ Kopirajte `.env.example` u `.env` i izmenite po potrebi:
 | `LLM_FALLBACKS` | prazno = ako model odbije zahtev, API ga prebacuje na rezervni model; `off` isključuje |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | adresa i model lokalne Ollame (opciono) |
 | `GOTOVI_ODGOVORI` | prazno = ponuđena pitanja dobijaju gotove odgovore; `off` = uvek odgovara model |
+| `SLOBODAN_UNOS` | polje za slobodno pitanje: prazno = prikazano samo kad je uključen model; `on` / `off` = uvek / nikad |
 | `PORT` | port servera (podrazumevano 3100) |
 | `TRUST_PROXY` | iza reverznog proksija (nginx, Caddy) postavite `1` da ograničenje poruka vidi pravu IP adresu |
 

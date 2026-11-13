@@ -91,5 +91,10 @@ export function osveziOsu() {
       (li.nextElementSibling === paneoDana && !paneoDana.hidden ? paneoDana : li).after(oznaka);
     }
   }
-  if (stanje.rezim === 'dan' && stanje.datum) otvoriMesec(mesecHorizonta);
+  // na širokom ekranu mesec izabranog dana ostaje otvoren; na uskom se panel dana zatvara
+  // (inače bi prekrio traku sa izabranim danom)
+  if (stanje.rezim === 'dan' && stanje.datum) {
+    if (matchMedia('(min-width: 1100px)').matches) otvoriMesec(mesecHorizonta);
+    else otvoriMesec(null);
+  }
 }
