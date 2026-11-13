@@ -1,0 +1,22 @@
+{
+  "name": "natalija",
+  "version": "0.1.0",
+  "description": "Interaktivni dnevnik Natalije Aranđelović 1915–1918",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prep": "python scripts/01_extract.py && python scripts/02_segment.py && python scripts/03_registri.py && python scripts/check_corpus.py",
+    "check": "python scripts/check_corpus.py",
+    "start": "node server/index.js",
+    "search": "node server/search.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "minisearch": "^7.1.0"
+  }
+}

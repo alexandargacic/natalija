@@ -1,0 +1,10 @@
+node_modules/
+.env
+izvor/
+data/test_rezultati/
+data/feedback.jsonl
+data/_pages.jsonl
+__pycache__/
+*.pyc
+*.exe
+.claude/
