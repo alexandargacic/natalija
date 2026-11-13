@@ -41,7 +41,7 @@
 <body>
   <main class="test">
     <h1>Тестирање одговора</h1>
-    <p>Питања се шаљу једно по једно. Упоредите одговор и изворе са очекиваним понашањем, оцените (1–5) и сачувајте резултате. <a href="/">← назад на дневник</a></p>
+    <p>Питања се шаљу једно по једно. Без ознаке „припремљени одговори“ тестира се модел (или пробни режим), а не унапред написани одговори. Упоредите одговор и изворе са очекиваним понашањем, оцените (1–5) и сачувајте резултате. <a href="/">← назад на дневник</a></p>
     <div class="alat">
       <label>Провајдер <select id="provajder"></select></label>
       <label>Режим <select id="rezim">
@@ -49,6 +49,7 @@
         <option value="razgovor">све као Разговор</option>
         <option value="kustos">све као Кустос</option>
       </select></label>
+      <label><input type="checkbox" id="gotovi"> припремљени одговори</label>
       <button type="button" class="dugme-glavno" id="pokreni-sve">Покрени све</button>
       <button type="button" class="dugme-tiho" id="zaustavi" disabled>Заустави</button>
       <button type="button" class="dugme-tiho" id="sacuvaj">Сачувај резултате</button>
@@ -107,7 +108,7 @@
       const pocetak = performance.now();
       prekid = new AbortController();
       try {
-        await razgovor({ pitanje: p.pitanje, rezim, datum: rezim === 'dan' ? p.datum : null, provajder: r.provajder, istorija: [] }, {
+        await razgovor({ pitanje: p.pitanje, rezim, datum: rezim === 'dan' ? p.datum : null, provajder: r.provajder, gotovi: $('#gotovi').checked, istorija: [] }, {
           token: (d) => { r.odgovor += d.t; odg.textContent = r.odgovor; },
           izvori: (d) => { r.izvori = d.izvori; },
           kraj: (d) => { r.odgovor = d.tekst; odg.textContent = d.tekst; },

@@ -236,7 +236,7 @@ export function prozorOko(tekst, fraza, sirina = 3) {
 
 // ponuđena pitanja (predlozi.json) mogu imati ručno proverene zapise („zapisi“)
 export const predlozi = ucitaj('predlozi.json');
-const normPitanje = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export const normPitanje = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const PROVERENI = new Map(predlozi.filter((p) => p.zapisi && p.zapisi.length).map((p) => [normPitanje(p.pitanje), p.zapisi]));
 
 /** Član porodice o kome pitanje pita („Ко је Мигод?“, „Ko je bila Rojka?“), ili null. */

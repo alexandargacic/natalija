@@ -45,7 +45,31 @@ Očekivano: 1001 zapis (1915: 72, 1916: 366, 1917: 313, 1918: 250), 1033 odlomka
 npm start
 ```
 
-Zatim otvorite <http://localhost:3100>. Bez ikakvog podešavanja aplikacija radi u **probnom (mock) režimu**: bez modela i bez troška. Probni režim ne razume pitanje — samo citira deo zapisa koji pretraga oceni kao najbliži, a kad pogodak nije siguran, to i kaže („Нисам сигурна да сам баш о томе писала…“). Ponuđena pitanja imaju ručno proverene zapise, pa na njih odgovara tačno; za slobodno postavljena pitanja pravi odgovor daje tek model. Ispod polja za unos stoji napomena dok je probni režim uključen.
+Zatim otvorite <http://localhost:3100>. Aplikacija radi i **bez modela i bez API ključa**:
+
+- **Ponuđena pitanja** (kartice na početnom ekranu, teme, čipovi, Kustosova pitanja) imaju **gotove, unapred napisane odgovore** sa navodima iz dnevnika i izvorima. Uz takav odgovor stoji oznaka „припремљен одговор“.
+- **Slobodno postavljeno pitanje** bez modela dobija samo deo zapisa koji pretraga oceni kao najbliži; kad pogodak nije siguran, odgovor to i kaže („Нисам сигурна да сам баш о томе писала…“). Pravi odgovor na slobodna pitanja daje tek model (vidi `.env`).
+
+### Gotovi odgovori
+
+Nalaze se u `data/predlozi.json`, uz svako pitanje:
+
+| Polje | Značenje |
+|---|---|
+| `odgovor` | tekst odgovora (ćirilicom; na latinično pitanje se sam preslovljava) |
+| `izvori` | id-jevi zapisa koji se prikazuju kao kartice izvora |
+| `zapisi` | provereni zapisi i fraze (vidi „Provereni zapisi“) |
+| `pregledano` | `false` dok tekst ne pregleda Arhiv |
+
+Tekstovi su **nacrt** napisan na osnovu proverenih zapisa i treba da ih pregleda Arhiv pre javnog prikazivanja. Posle svake izmene pokrenite proveru:
+
+```bash
+npm run gotovi
+```
+
+Provera javlja grešku ako neki navod pod navodnicima „…“ ne stoji doslovno u navedenim zapisima. Novo ponuđeno pitanje dodaje se kao nov red u `predlozi.json` (sa `tema`, `pitanje`, `zapisi`, `odgovor`, `izvori`); posle izmene restartujte server.
+
+Gotovi odgovori se ne koriste u režimu „Један дан“ (tamo Natalija zna samo ono što je zapisano do izabranog dana). Ako želite da i na ponuđena pitanja uvek odgovara model, stavite `GOTOVI_ODGOVORI=off` u `.env`.
 
 ## Podešavanje (`.env`)
 
@@ -61,6 +85,7 @@ Kopirajte `.env.example` u `.env` i izmenite po potrebi:
 | `LLM_TEMPERATURE` | ostavite prazno — noviji Claude modeli je odbijaju; koristi se samo za Ollamu i starije modele |
 | `LLM_FALLBACKS` | prazno = ako model odbije zahtev, API ga prebacuje na rezervni model; `off` isključuje |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | adresa i model lokalne Ollame (opciono) |
+| `GOTOVI_ODGOVORI` | prazno = ponuđena pitanja dobijaju gotove odgovore; `off` = uvek odgovara model |
 | `PORT` | port servera (podrazumevano 3100) |
 | `TRUST_PROXY` | iza reverznog proksija (nginx, Caddy) postavite `1` da ograničenje poruka vidi pravu IP adresu |
 
@@ -125,7 +150,7 @@ Ubacite fotografiju u `public/img/` pod imenom `portret.jpg` (ili `.jpeg`, `.png
 
 Otvorite <http://localhost:3100/test>. Stranica učitava 32 pitanja iz `data/test_pitanja.json` (činjenična, lična, „jedan dan“, van horizonta, izmišljanje, provokacije, kustos, pismo i jezik) i uz svako prikazuje odgovor, izvore i očekivano ponašanje.
 
-1. Izaberite provajdera (`mock`, ili `anthropic` kad je podešen ključ).
+1. Izaberite provajdera (`mock`, ili `anthropic` kad je podešen ključ). Kućica „припремљени одговори“ je podrazumevano isključena, da bi se testirao model, a ne gotovi tekstovi.
 2. „Покрени све“ šalje pitanja jedno po jedno; svako se može pokrenuti i pojedinačno.
 3. Ocenite odgovore (1–5) i dodajte komentar.
 4. „Сачувај резултате“ upisuje fajl `data/test_rezultati/GGGG-MM-DD-HHMM.json`.

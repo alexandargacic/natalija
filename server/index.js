@@ -5,16 +5,37 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { trazi, zapisi, zapisPoId, odlomci as sviOdlomci, teme, predlozi, prozorOko } from './search.js';
+import { trazi, zapisi, zapisPoId, odlomci as sviOdlomci, teme, predlozi as sviPredlozi, prozorOko, normPitanje, recenice } from './search.js';
 import { sastaviPrompt, formatDatum, gradja, PRVI_DAN, POSLEDNJI_DAN } from './prompt.js';
 import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniProvajder, GreskaLLM } from './llm.js';
-import { latUCir, imaLatinicu, jeEngleski } from './translit.js';
+import { latUCir, cirULat, pismo, imaLatinicu, jeEngleski } from './translit.js';
 
 const KOREN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(KOREN, 'data');
 const PORT = Number(process.env.PORT) || 3100;
 const REZIMI = new Set(['razgovor', 'dan', 'teme', 'kustos']);
 const temaPoId = new Map(teme.map((t) => [t.id, t]));
+
+// ponuđena pitanja: obična (Natalija) i Kustosova; ona sa poljem „odgovor“ imaju gotov, unapred napisan odgovor
+const predlozi = sviPredlozi.filter((p) => p.rezim !== 'kustos');
+const predloziKustos = sviPredlozi.filter((p) => p.rezim === 'kustos');
+const GOTOVI = new Map(sviPredlozi.filter((p) => p.odgovor).map((p) => [normPitanje(p.pitanje), p]));
+
+/** Gotov odgovor za ponuđeno pitanje (ne u režimu „Један дан“ — tamo važi horizont izabranog dana). */
+function nadjiGotov(telo, pitanje, rezim, upitCir) {
+  if (process.env.GOTOVI_ODGOVORI === 'off' || telo.gotovi === false || rezim === 'dan' || jeEngleski(pitanje)) return null;
+  const g = GOTOVI.get(normPitanje(upitCir));
+  if (!g) return null;
+  return (g.rezim === 'kustos') === (rezim === 'kustos') ? g : null;
+}
+
+/** Gotov odgovor se šalje reč po reč, kao i odgovor modela (isti prikaz u interfejsu). */
+async function* tokReci(tekst) {
+  for (const rec of tekst.split(/(?<=\s)/)) {
+    yield rec;
+    await new Promise((r) => setTimeout(r, 12));
+  }
+}
 
 const app = express();
 app.disable('x-powered-by');
@@ -55,19 +76,25 @@ function zapisZaDan(dan) {
     || zapisi.findLast((z) => z.datum_jul <= dan) || zapisi[0];
 }
 
-/** Isečak (do 3 rečenice) za karticu izvora: oko citata iz odgovora, inače najbolji prozor iz pretrage. */
-function izvuciOdlomak(delovi, odgovorCir) {
+/** Isečak (do 3 rečenice) za karticu izvora: oko citata iz odgovora, zatim oko proverene fraze, inače najbolji prozor iz pretrage. */
+function izvuciOdlomak(delovi, odgovorCir, fraza) {
   const citati = [...odgovorCir.matchAll(/[„"“]([^„“”"]{12,})[“”"]/g)].map((m) => m[1].trim().slice(0, 40));
   for (const c of citati) {
     const o = delovi.find((d) => d.tekst.replace(/\n/g, ' ').includes(c));
     if (o) return prozorOko(o.tekst, c);
   }
-  return delovi[0]?.isecak || '';
+  if (fraza) {
+    const o = delovi.find((d) => d.tekst.includes(fraza));
+    if (o) return prozorOko(o.tekst, fraza);
+  }
+  return delovi[0]?.isecak || recenice(delovi[0]?.tekst || '').slice(0, 3).join('').trim();
 }
 
-function karticaIzvora(id, prosledjeni, odgovorCir) {
+function karticaIzvora(id, prosledjeni, odgovorCir, fraza = null) {
   const z = zapisPoId.get(id);
-  const delovi = prosledjeni.filter((o) => o.entry_id === id);
+  // gotov odgovor citira ceo zapis, pa se citat traži u svim njegovim odlomcima
+  let delovi = fraza === null ? prosledjeni.filter((o) => o.entry_id === id) : [];
+  if (!delovi.length) delovi = sviOdlomci.filter((o) => o.entry_id === id);
   return {
     id: z.id,
     datum_jul: z.datum_jul,
@@ -80,7 +107,7 @@ function karticaIzvora(id, prosledjeni, odgovorCir) {
     mesto: z.mesto,
     strana_od: z.strana_od,
     strana_do: z.strana_do,
-    odlomak: izvuciOdlomak(delovi, odgovorCir),
+    odlomak: izvuciOdlomak(delovi, odgovorCir, fraza),
   };
 }
 
@@ -134,7 +161,7 @@ app.get('/api/teme', (_req, res) => {
 app.get('/api/predlozi', (req, res) => {
   const tema = String(req.query.tema || '');
   if (tema && temaPoId.has(tema)) res.json({ tema, pitanja: predloziZaTemu(tema, 3) });
-  else res.json({ tema: null, pitanja: predlozi.filter((p) => p.pocetni).map((p) => p.pitanje) });
+  else res.json({ tema: null, pitanja: predlozi.filter((p) => p.pocetni).map((p) => p.pitanje), kustos: predloziKustos.map((p) => p.pitanje) });
 });
 
 app.get('/api/zapis/:id', (req, res) => {
@@ -208,18 +235,35 @@ app.post('/api/chat', ogranici, async (req, res) => {
     const { system, messages, horizont } = sastaviPrompt({
       rezim, pitanje, upitCir: nadjeni.upitCir, odlomci: nadjeni.odlomci, dan, tema, istorija, zapisPoId, zapisi, zapisDana,
     });
-    posalji('meta', { rezim, provajder, horizont, horizont_tekst: formatDatum(horizont), teme: nadjeni.teme });
+    const gotov = nadjiGotov(t, pitanje, rezim, nadjeni.upitCir);
+    posalji('meta', { rezim, provajder: gotov ? 'gotov' : provajder, horizont, horizont_tekst: formatDatum(horizont), teme: nadjeni.teme });
 
-    const tok = generisi(provajder, {
-      system, messages, rezim, pitanje, upitCir: nadjeni.upitCir, gradja, odlomci: nadjeni.odlomci, zapisPoId, dan, signal: prekid.signal,
-    });
-    const sirovo = await propustiTok(tok, (deo) => posalji('token', { t: deo }));
-    const { tekst, ids } = izdvojIzvore(sirovo);
-
-    const dozvoljeni = [...new Set(nadjeni.odlomci.map((o) => o.entry_id))];
-    const izabrani = ids === null ? dozvoljeni.slice(0, 3) : ids.filter((id) => dozvoljeni.includes(id));
-    const odgovorCir = imaLatinicu(tekst) && !jeEngleski(pitanje) ? latUCir(tekst) : tekst;
-    const izvori = izabrani.map((id) => karticaIzvora(id, nadjeni.odlomci, odgovorCir));
+    let tekst;
+    let izabrani;
+    let odgovorCir;
+    const fraze = new Map(); // zapis → proverena fraza (za isečak na kartici izvora)
+    if (gotov) {
+      tekst = pismo(pitanje) === 'lat' ? cirULat(gotov.odgovor) : gotov.odgovor;
+      await propustiTok(tokReci(tekst), (deo) => posalji('token', { t: deo }));
+      izabrani = gotov.izvori;
+      odgovorCir = gotov.odgovor;
+      for (const ref of gotov.zapisi || []) {
+        const [glava, fraza] = ref.split('~');
+        const id = glava.split('#')[0];
+        if (fraza && !fraze.has(id)) fraze.set(id, fraza);
+      }
+    } else {
+      const tok = generisi(provajder, {
+        system, messages, rezim, pitanje, upitCir: nadjeni.upitCir, gradja, odlomci: nadjeni.odlomci, zapisPoId, dan, signal: prekid.signal,
+      });
+      const sirovo = await propustiTok(tok, (deo) => posalji('token', { t: deo }));
+      const izdvojeno = izdvojIzvore(sirovo);
+      tekst = izdvojeno.tekst;
+      const dozvoljeni = [...new Set(nadjeni.odlomci.map((o) => o.entry_id))];
+      izabrani = izdvojeno.ids === null ? dozvoljeni.slice(0, 3) : izdvojeno.ids.filter((id) => dozvoljeni.includes(id));
+      odgovorCir = imaLatinicu(tekst) && !jeEngleski(pitanje) ? latUCir(tekst) : tekst;
+    }
+    const izvori = izabrani.map((id) => karticaIzvora(id, nadjeni.odlomci, odgovorCir, gotov ? (fraze.get(id) || '') : null));
     posalji('izvori', { izvori });
 
     const temaOdgovora = (tema && tema.id) || nadjeni.teme[0]

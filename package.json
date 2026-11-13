@@ -11,7 +11,8 @@
     "prep": "python scripts/01_extract.py && python scripts/02_segment.py && python scripts/03_registri.py && python scripts/check_corpus.py",
     "check": "python scripts/check_corpus.py",
     "start": "node server/index.js",
-    "search": "node server/search.js"
+    "search": "node server/search.js",
+    "gotovi": "python scripts/gotovi_odgovori.py"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

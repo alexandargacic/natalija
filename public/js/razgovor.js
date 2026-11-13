@@ -178,6 +178,10 @@ export async function pitaj(pitanje) {
   let gotovo = false;
   try {
     await tokRazgovora(telo, {
+      meta: (d) => {
+        // gotov odgovor (unapred napisan za ponuđeno pitanje) je jasno označen
+        if (d.provajder === 'gotov') glava.append(el('span', { class: 'oznaka-gotov', title: 'Овај одговор је унапред написан на основу проверених записа из дневника' }, 'припремљен одговор'));
+      },
       token: (d) => dodaj(d.t),
       izvori: (d) => { izvori = d.izvori; },
       kraj: (d) => { gotovo = true; zavrsi(d); },

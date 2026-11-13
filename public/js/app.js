@@ -11,6 +11,7 @@ import { ikona } from './ikone.js';
 const koren = document.documentElement;
 const polje = $('#polje');
 let pocetnaPitanja = [];
+let pitanjaKustos = null; // sa servera (predlozi.json); do tada lista ispod
 
 const PITANJA_KUSTOS = [
   'Ко је био Никола Аранђеловић?',
@@ -70,7 +71,7 @@ function pocetakKustos() {
     el('p', { class: 'uvod' }, 'Архивиста одговара изван Наталијине улоге: ко је ко у дневнику, шта значе старе и стране речи, шта се у исто време дешавало у Србији и на фронтовима — и шта овај дневник као извор не може да покаже.'),
     el('p', { class: 'napomena' }, 'И ово је вештачка интелигенција. Увек наводи да ли податак потиче из дневника, из речи приређивача или из историјског контекста, који је још нацрт и чека проверу историчара.'),
     el('h3', {}, 'Питајте, на пример'),
-    karticePitanja(PITANJA_KUSTOS),
+    karticePitanja(pitanjaKustos || PITANJA_KUSTOS),
   ];
 }
 
@@ -315,7 +316,7 @@ na('zauzeto', (z) => {
 });
 na('nit-promenjena', () => { osveziPocetak(); });
 na('odgovor-gotov', ({ predlozi, rezim }) => {
-  postaviCipove(rezim === 'kustos' ? nasumicna(PITANJA_KUSTOS, 3) : rezim === 'dan' ? nasumicna(PITANJA_DAN, 3) : predlozi);
+  postaviCipove(rezim === 'kustos' ? nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3) : rezim === 'dan' ? nasumicna(PITANJA_DAN, 3) : predlozi);
 });
 na('izaberi-dan', (iso) => izaberiDan(iso));
 
@@ -334,12 +335,13 @@ async function pokreni() {
     stanje.teme = teme;
     stanje.postavka = postavka;
     pocetnaPitanja = predlozi.pitanja;
+    if (predlozi.kustos && predlozi.kustos.length) pitanjaKustos = predlozi.kustos;
     napraviOsu(kalendar, izaberiDan);
     if (postavka.provajder === 'mock') {
       // bez modela: jasno reci posetiocu da ovo nije pravi odgovor
       const n = $('.napomena-unosa');
       n.classList.add('probni');
-      n.textContent = 'Пробни режим — модел још није укључен. Одговор је само најближи одломак који претрага нађе у дневнику, а не прави одговор на питање.';
+      n.textContent = 'Модел још није укључен. Понуђена питања имају припремљене одговоре; на слободно постављено питање добијате само најближи одломак који претрага нађе у дневнику.';
     }
     osveziSve();
   } catch {

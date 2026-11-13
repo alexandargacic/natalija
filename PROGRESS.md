@@ -85,10 +85,18 @@
   - UI: u mock režimu ispod polja za unos stoji jasna napomena „Пробни режим — модел још није укључен…“.
   - Stop-reči proširene; tema „Београд“ se više ne prepoznaje samo po reči „Београд“; engleski upit se ne traži leksički (samo preko teme).
 - PROVERENO kroz živi API (mock): 36/36 ponuđenih pitanja daje odgovarajući zapis (pregledano pojedinačno), 10 pitanja sa kartica tema, 6 pitanja u režimu dana, 6 Kustosovih, 32 test pitanja i 12 slobodnih — bez greške. Poznato: mock i dalje ne „razume“ slobodna pitanja (npr. „Da li ste imali kokoške?“ prvo nađe tuđu kokošku, a pravi zapis je treći) — to rešava tek pravi model, koji dobija svih 6 odlomaka.
+- GOTOVI ODGOVORI (na zahtev korisnika: da postavka radi i bez API-ja). Svako ponuđeno pitanje u `data/predlozi.json` sada ima `odgovor` (Natalijin glas, 55–121 reč, sa doslovnim navodima), `izvori` (id-jevi zapisa) i `pregledano: false`. Ukupno 42: 36 Natalijinih + 6 Kustosovih (`"rezim": "kustos"`; Kustosova pitanja su premeštena iz app.js u predlozi.json i stižu preko `/api/predlozi` → `kustos`).
+  - Tekstovi su moj NACRT, pisan iz ručno proverenih zapisa — treba da ih pregleda Arhiv (pa `pregledano: true`).
+  - `scripts/gotovi_odgovori.py` (`npm run gotovi`): proverava da svaki navod „…“ od bar 3 reči doslovno stoji u nekom od zapisa iz `izvori` (za Kustosa i u predgovoru) i da svaki izvor ima navod ili frazu u `zapisi`. Trenutno: 134 navoda, 0 neispravnih. Podrazumevano SAMO proverava; `--upisi` prepisuje predlozi.json tekstovima iz skripte (koristiti samo namerno).
+  - Server (`nadjiGotov` u index.js): ako se pitanje (bez obzira na pismo, velika slova i interpunkciju) poklapa sa ponuđenim i režim odgovara (Natalijino u Разговор/Теме, Kustosovo u Кустос), šalje se gotov odgovor, `meta.provajder = "gotov"`; na latinično pitanje odgovor se preslovljava. NE važi u režimu „Један дан“ (horizont) ni za engleski. Isključuje se sa `GOTOVI_ODGOVORI=off` ili `gotovi: false` u zahtevu (stranica /test ga podrazumevano ne koristi — kućica „припремљени одговори“).
+  - Kartica izvora za gotov odgovor: isečak oko navoda iz tog zapisa, inače oko fraze iz `zapisi`.
+  - UI: uz gotov odgovor stoji oznaka „припремљен одговор“; napomena u mock režimu: „Модел још није укључен. Понуђена питања имају припремљене одговоре…“.
+  - Provereno: 42/42 kroz živi API (tekst, izvori, neprazni isečci), granični slučajevi (latinica, tema, dan, pogrešan režim, `gotovi:false`, slobodno pitanje), i u pregledaču (Разговор, Кустос, Latinica) bez grešaka u konzoli.
 
 ## Sledeći korak
-- v0.1 je gotova sa mock provajderom. Ostalo:
-  1. **Faza 6 (čeka API ključ):** napraviti `.env` (`LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `LLM_MODEL`), pustiti `/test` sa provajderom anthropic, oceniti 10+ pitanja, po potrebi popraviti `prompts/natalija.md` (izmišljanje, preterana arhaičnost) i zapisati izmene ovde. Prvi živi poziv proverava i putanju `fallbacks` u server/llm.js.
-  2. Portret: korisnik ubacuje `public/img/portret.jpg`.
-  3. `data/kontekst.md` na proveru istoričarima.
-  4. Opciono (Faza 9): vektorska pretraga za pitanja koja leksička promaši (npr. grejanje), „На данашњи дан“, test Ollame.
+- Postavka sada radi bez API-ja za ponuđena pitanja (gotovi odgovori) — slobodna pitanja i dalje dobijaju samo najbliži odlomak (mock). Ostalo:
+  1. **Pregled gotovih odgovora** u `data/predlozi.json` (Arhiv): ispraviti tekst po potrebi, staviti `pregledano: true`, pa `npm run gotovi` (provera navoda).
+  2. Odluka korisnika: da li polje za slobodan unos ostaje (kao pretraga dnevnika) ili se uklanja dok nema modela.
+  3. **Faza 6 (čeka API ključ):** `.env` (`LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `LLM_MODEL`), `/test` sa provajderom anthropic, ocena i dorada `prompts/natalija.md`. Prvi živi poziv proverava i putanju `fallbacks` u server/llm.js.
+  4. Portret (`public/img/portret.jpg`), `data/kontekst.md` na proveru istoričarima.
+  5. Opciono (Faza 9): vektorska pretraga, „На данашњи дан“, test Ollame.

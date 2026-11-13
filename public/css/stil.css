@@ -277,6 +277,7 @@ ol, ul { list-style: none; }
 .pecat:hover { background: var(--akc-blago); }
 .pecat span { font-weight: 400; letter-spacing: .06em; }
 .oznaka-glasa { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--sek); }
+.oznaka-gotov { font-size: 11px; color: var(--sek); padding: 1px 8px; border: 1px solid var(--linija-jaca); border-radius: 999px; }
 .odgovor-tekst {
   font-family: var(--serif); font-size: 19.5px; line-height: 1.6; text-wrap: pretty; hanging-punctuation: first;
 }
