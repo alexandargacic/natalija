@@ -191,8 +191,8 @@ function osveziTrakuDana() {
     el('button', { type: 'button', class: 'dugme-tiho', 'aria-label': 'Следећи дан', disabled: stanje.datum >= POSLEDNJI_DAN, onclick: () => izaberiDan(pomeriDan(stanje.datum, 1)) }, '›'),
     el('button', { type: 'button', class: 'dugme-tiho', onclick: () => otvoriZapis(i.zapis.id) }, 'Цео запис'),
     el('button', { type: 'button', class: 'dugme-tiho', onclick: () => izaberiDan(null) }, 'Други дан'),
-    i.ima_zapis ? null : el('span', { class: 'dan-napomena' }, `За овај дан нема записа — последњи је од ${i.zapis.datum_tekst}`),
   );
+  if (!i.ima_zapis) t.append(el('span', { class: 'dan-napomena' }, `За овај дан нема записа — последњи је од ${i.zapis.datum_tekst}`));
 }
 
 function osveziOznakuTeme() {

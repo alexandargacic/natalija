@@ -26,7 +26,9 @@ export function prikaziIzvore(izvori, stanjeOdgovora = 'ima') {
     return;
   }
   if (!izvori || !izvori.length) {
-    lista.append(el('p', { class: 'izvori-prazno' }, 'За овај одговор нема записа из дневника — о томе Наталија није писала, или питање излази из оквира дневника.'));
+    lista.append(el('p', { class: 'izvori-prazno' }, stanjeOdgovora === 'kustos'
+      ? 'Овај одговор се не ослања на поједине записе из дневника, већ на пратећу грађу: податке о породици, појмовник, реч приређивача или историјски контекст.'
+      : 'За овај одговор нема записа из дневника — о томе Наталија није писала, или питање излази из оквира дневника.'));
     return;
   }
   lista.append(el('p', { class: 'izvori-opis' }, izvori.length === 1 ? 'Одговор је заснован на овом запису.' : `Одговор је заснован на ова ${izvori.length} записа.`));

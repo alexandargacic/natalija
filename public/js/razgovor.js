@@ -32,9 +32,10 @@ export function prikaziNit() {
   const stara = $('#tok .poruke');
   if (stara !== n.lista) stara.replaceWith(n.lista);
   n.lista.id = 'poruke';
-  prikaziIzvore(n.izvori, n.izvori === null ? 'pocetak' : 'ima');
+  prikaziIzvore(n.izvori, n.izvori === null ? 'pocetak' : stanje.rezim === 'kustos' ? 'kustos' : 'ima');
   javi('nit-promenjena');
-  skrolujNaDno(true);
+  if (n.lista.children.length) skrolujNaDno(true);
+  else $('#tok').scrollTop = 0;
 }
 
 function priDnu() {
@@ -154,7 +155,7 @@ export async function pitaj(pitanje) {
     odgovorEl.append(dugmadOcene(() => ({
       rezim, datum: telo.datum, pitanje, odgovor: konacno, izvori: izvori.map((i) => i.id),
     })));
-    prikaziIzvore(izvori);
+    prikaziIzvore(izvori, kustos ? 'kustos' : 'ima');
     javi('odgovor-gotov', { predlozi: kraj?.predlozi || [], tema: kraj?.tema || null, rezim });
     objavi(`${kustos ? 'Архивиста' : 'Наталија'}: ${konacno}`);
   };

@@ -13,7 +13,7 @@
   --senka: 0 1px 2px rgba(43, 36, 32, .06), 0 8px 24px rgba(43, 36, 32, .07);
   --akc: var(--visnja);
   --akc-blago: color-mix(in srgb, var(--akc) 9%, var(--papir));
-  --serif: "Literata", "Noto Serif", "PT Serif", Georgia, serif;
+  --serif: "Noto Serif", "PT Serif", Georgia, serif;
   --sans: "Inter", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --zaglavlje-v: 68px;
   --kolona: 660px;
@@ -153,7 +153,8 @@ ol, ul { list-style: none; }
 .osa-mesec .gustina i { position: absolute; inset: 0 auto 0 0; width: calc(var(--udeo) * 100%); border-radius: 3px; background: var(--sek); opacity: .75; }
 .osa-mesec.otvoren button { background: var(--akc-blago); color: var(--mastilo); font-weight: 600; }
 .osa-mesec.otvoren .gustina i, .osa-mesec.horizont .gustina i { background: var(--akc); opacity: 1; }
-.osa-mesec.posle button { opacity: .38; }
+/* meseci posle horizonta: bleda traka, ali čitljiv natpis (i dalje se mogu izabrati) */
+.osa-mesec.posle .gustina { opacity: .3; }
 .osa-mesec.horizont { position: relative; }
 .osa-mesec.horizont::after {
   content: ""; position: absolute; left: -16px; right: -12px; bottom: -1px; height: 0;
@@ -342,7 +343,7 @@ ol, ul { list-style: none; }
   flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: transparent;
   font-family: var(--serif); font-size: 18px; line-height: 1.5; padding: 6px 0 2px; max-height: 148px;
 }
-.red-unosa textarea::placeholder { color: var(--sek); opacity: .8; font-style: italic; }
+.red-unosa textarea::placeholder { color: var(--sek); opacity: .85; }
 .dugme-posalji {
   flex: none; padding: 7px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
   color: var(--akc); border: 1px solid var(--akc); background: transparent; transition: background-color .15s, color .15s;
@@ -437,7 +438,7 @@ ol, ul { list-style: none; }
   :root { --zaglavlje-v: 0px; }
   body { font-size: 14.5px; }
   .zaglavlje { flex-wrap: wrap; gap: 8px 10px; padding: 10px 14px 8px; }
-  .naslov { flex: 1 1 60%; }
+  .naslov { flex: 1 1 0; }
   .naslov h1 { font-size: 17px; white-space: normal; }
   .naslov-delo { display: block; font-size: 14px; }
   .naslov-tacka, .podnaslov { display: none; }

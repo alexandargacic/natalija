@@ -26,11 +26,10 @@
 ## Faza 5 — Frontend
 - [x] 5.1 Osnova: index.html, CSS promenljive, fontovi, tamna tema, zaglavlje, početni ekran
 - [x] 5.2 Razgovor: streaming, efekat mastila, unos, čipovi, greške, feedback
-- [ ] 5.3 Desna kolona izvora + fioka sa celim zapisom
-  → U TOKU: kod je napisan (public/js/izvori.js); kartice izvora u desnoj koloni PROVERENE na ekranu; fioka („Прочитај цео запис“) još NIJE kliknuta/proverena.
-- [ ] 5.4 Vremenska osa i režim „Један дан“
-- [ ] 5.5 Režimi „Теме“ i „Кустос“; prekidač Ћирилица/Latinica
-- [ ] 5.6 Mobilni raspored i pristupačnost
+- [x] 5.3 Desna kolona izvora + fioka sa celim zapisom
+- [x] 5.4 Vremenska osa i režim „Један дан“
+- [x] 5.5 Režimi „Теме“ i „Кустос“; prekidač Ћирилица/Latinica
+- [x] 5.6 Mobilni raspored i pristupačnost
 
 ## Faza 6 — Pravi model
 - [ ] 6.1 Uključi anthropic provajder (ako nema ključa — zabeleži i preskoči)
@@ -67,8 +66,9 @@
 - RAZVOJ: server se u ovoj sesiji pokreće preko `.claude/launch.json` (preview alat, port 3100); `.claude/` je u .gitignore.
 - 5.1–5.2: Frontend bez build koraka: `public/index.html`, `css/fontovi.css` (Literata + Inter, varijabilni woff2 lokalno u `public/fonts/`, OFL licence priložene), `css/stil.css` (sve promenljive, tamna tema preko `data-tema`, Kustos preko `data-rezim`), JS moduli u `public/js/`: `stanje.js`, `api.js` (SSE klijent), `pismo.js` (Ћирилица/Latinica: interfejs je pisan ćirilicom, u latiničnom režimu MutationObserver preslovljava tekst; `[data-original]` se ne dira — pitanja i odgovori), `osa.js`, `izvori.js`, `razgovor.js` (niti po režimu: razgovor/teme dele nit, `dan:DATUM`, `kustos`), `app.js`, `ikone.js`. Dodata ruta `GET /api/postavka` (portret: `public/img/portret.(jpg|png|webp)` ako postoji, inače monogram „НА“).
 - 5.1–5.2 PROVERENO u pregledaču (1440×900, mock): početni ekran, vremenska osa, klik na ponuđeno pitanje → streaming sa efektom mastila, pečat datuma, 👍/👎, čipovi (3 predloga), desna kolona sa 2 isečka. Bez JS grešaka u konzoli.
-- NIJE JOŠ PROVERENO (kod postoji): fioka sa celim zapisom, režim „Један дан“ (klik na osu, traka dana), Теме, Кустос, prekidač Latinica, tamna tema, mobilni raspored (<760px i <1100px), kurziv srpskih oblika (б г д п т) u Literati, tastatura/fokus.
+- 5.3–5.6 PROVERENO u pregledaču (mock): fioka sa celim zapisom (istaknut odlomak, fusnote, prethodni/sledeći, Esc, „Разговарај о овом дану“); osa → mesec → dan → režim „Један дан“ (traka dana, horizont filtrira izvore, marker „Наталија зна до“); Теме (mreža 10 kartica, filter + oznaka teme); Кустос (plavi akcenat, sans, „Архивиста“); prekidač Latinica (interfejs i isečci preslovljeni, pitanja/odgovori netaknuti) i povratak na ćirilicu; tamna tema; 375 px (osa kao horizontalna traka, panel dana, „Из дневника (N)“ ispod odgovora, čipovi u jednom redu, fioka preko celog ekrana), 900 px i 1440 px bez horizontalnog skrola; nema JS grešaka.
+- FONT: Literata je ZAMENJENA sa **Noto Serif** — fontsource podskup Literate (i PT Serif) nema `locl SRB`, pa kurzivno б/г/д/п/т izlazi u ruskom obliku; Noto Serif ima (provereno fontTools-om i na ekranu). `pip install fonttools brotli` korišćen samo za tu proveru.
+- Pristupačnost: sve kontrole su dugmad sa nazivima (meseci: „март 1916: 31 записа“), vidljiv fokus, link „Пређи на поље за питање“, fioka hvata Tab i vraća fokus, odgovor se objavljuje u `aria-live` regionu tek kad je ceo, `prefers-reduced-motion` gasi animacije (CSS + bez span-ova u JS).
 
 ## Sledeći korak
-- Pokreni server (`npm start`, port 3100; treba Node — vidi belešku NODE) i proveri u pregledaču redom stavke iz „NIJE JOŠ PROVERENO“ (Faza 5.3 → 5.6), popravi šta ne radi, pa označi 5.3–5.6.
-- Zatim Faza 6 (anthropic: treba `.env` sa ANTHROPIC_API_KEY i LLM_MODEL; ako ključa nema — zabeleži i preskoči), Faza 7 (`data/test_pitanja.json`, `public/test.html`; rute `/test`, `/api/test-pitanja`, `/api/test-rezultati` već postoje u server/index.js), Faza 8 (README.md, pregled, commit „v0.1“).
+- Faza 6: proveri da li postoji `.env` sa ANTHROPIC_API_KEY; ako ne — zabeleži i pređi na Fazu 7 (`data/test_pitanja.json`, `public/test.html`).

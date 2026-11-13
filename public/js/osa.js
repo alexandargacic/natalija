@@ -68,6 +68,8 @@ function otvoriMesec(mesec, fokus = false) {
   if (fokus) mreza.querySelector('button')?.focus();
   // na uskim ekranima traka je horizontalna: dovedi mesec u vidno polje
   document.querySelector(`.osa-mesec[data-mesec="${mesec}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  // na širokim ekranima panel dana je ispod meseca: neka ceo stane u vidno polje ose
+  if (matchMedia('(min-width: 1100px)').matches) paneoDana.scrollIntoView({ block: 'nearest' });
 }
 
 export function zatvoriMesec() {
