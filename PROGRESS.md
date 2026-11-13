@@ -15,8 +15,8 @@
 - [x] 2.4 scripts/03_registri.py → osobe.json, mesta.json; pojmovnik.json, kontekst.md
 
 ## Faza 3 — Pretraga
-- [ ] 3.1 server/translit.js + server/search.js (MiniSearch, nadimci, filteri)
-- [ ] 3.2 CLI `npm run search`, provera na 5 pitanja grupe A
+- [x] 3.1 server/translit.js + server/search.js (MiniSearch, nadimci, filteri)
+- [x] 3.2 CLI `npm run search`, provera na 5 pitanja grupe A
 
 ## Faza 4 — Server i LLM sloj (prvo mock)
 - [ ] 4.1 prompts/natalija.md, prompts/kustos.md, server/prompt.js
@@ -56,6 +56,10 @@
 - 2.2: Dodatna polja u entries.json: `datum_do`, `dan_racunski` (iz gregorijanskog datuma; kod 38 zapisa se razlikuje od napisanog — uglavnom višednevni), `napomena`, `zaglavlje` (izvorni red). chunks.json: 1033 odlomka, prosečno 189 reči (id `ENTRY#N`), cilj 380, maks. ~450 (14 odlomaka do 530 zbog pripajanja kratkog repa).
 - 2.3: teme.json — 10 tema; ključna reč = početak reči, sa `$` na kraju = cela reč; `prag` = min. broj pogodaka (2). Zapis sa praznikom dobija i temu `vera`. Bez teme 113 zapisa. porodica.json ima `oblici` (padeži za označavanje) i `upit` (proširenje pretrage: Предраг→Драган).
 - 2.4: Registri parsirani preko `get_text("words")` po kolonama (leva kolona x=28/48 po parnosti strane, desna +206): osobe.json 538, mesta.json 387 odrednica, sve parsirano. Dodat `data/predgovor.md` („Reč priređivača“, str. 5–7) — samo za Kustosa. pojmovnik.json: 32 reči (izvor: napomene priređivača ili „kontekst“). kontekst.md označen kao nacrt.
+- NODE: sistemski Node još NIJE instaliran (winget MSI čeka UAC potvrdu korisnika). Za razvoj u ovoj sesiji korišćen je prenosivi Node v26.13.1 (zvanični zip sa nodejs.org, SHA256 proveren) raspakovan u privremeni folder sesije — NE postoji u sledećoj sesiji. Ako `node --version` ne radi: instalirati Node LTS (nodejs.org ili `winget install OpenJS.NodeJS.LTS`), pa `npm install`.
+- 3.1: `server/search.js` — MiniSearch nad odlomcima; polja tekst/osobe/teme/mesto/datum; lako svođenje na osnovu (`osnova`: skida padežni nastavak), stop-reči, fuzzy 0.2 (reči ≥5 slova), prefix (≥4). Upit: latinica→ćirilica; proširenje iz `porodica.json` (`upit`: Предраг→Драган, муж→Никола); prepoznavanje teme po `okidaci`/`en` u teme.json (odlomci te teme ×2, plus pretraga po `jezgro` rečima ×0.6); prepoznavanje godine/meseca/dana u upitu; najviše 2 odlomka po zapisu. Opcije: `doDatuma`, `tema`, `dan` (režim „Један дан“: do 3 odlomka tog dana idu prvi).
+- 3.1: Dodat `data/dogadjaji.json` — ručna mapa ključnih događaja (ulazak u Ćupriju, prva noć, povratak u Beograd, oslobođenje, o dnevniku, smrt majke 15. 2. 1917) sa okidačima → zapisi dobijaju prednost. Razlog: čisto leksička pretraga ne nalazi „22. окт. 1915“ na pitanje o ulasku vojske. Lako se dopunjuje.
+- 3.2: Proba `npm run search`: A1 → 1915-10-21, 1915-10-22 (#1–#3) ✓; A2 → 1915-10-22#2 (#1) ✓; A3 → 1916-01-16, -17, -09 ✓; A7 → 1918-10-19/-17 ✓; A9 → zapisi sa Migodom ✓; A6 (grejanje) slabije — nalazi zapise sa „дрва/ложимо“, ali ne nužno najbolje (ograničenje leksičke pretrage; vektorska pretraga je Faza 9).
 
 ## Sledeći korak
-- Faza 3.1: server/translit.js + server/search.js (potreban Node — proveri `node --version`; ako ga nema, instalirati Node LTS).
+- Faza 4.1: prompts/natalija.md, prompts/kustos.md, server/prompt.js.
