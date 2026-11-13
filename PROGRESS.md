@@ -19,9 +19,9 @@
 - [x] 3.2 CLI `npm run search`, provera na 5 pitanja grupe A
 
 ## Faza 4 — Server i LLM sloj (prvo mock)
-- [ ] 4.1 prompts/natalija.md, prompts/kustos.md, server/prompt.js
-- [ ] 4.2 server/llm.js (mock + anthropic, streaming, [[ИЗВОРИ]])
-- [ ] 4.3 server/index.js (rute, SSE, rate limit)
+- [x] 4.1 prompts/natalija.md, prompts/kustos.md, server/prompt.js
+- [x] 4.2 server/llm.js (mock + anthropic, streaming, [[ИЗВОРИ]])
+- [x] 4.3 server/index.js (rute, SSE, rate limit)
 
 ## Faza 5 — Frontend
 - [ ] 5.1 Osnova: index.html, CSS promenljive, fontovi, tamna tema, zaglavlje, početni ekran
@@ -60,6 +60,10 @@
 - 3.1: `server/search.js` — MiniSearch nad odlomcima; polja tekst/osobe/teme/mesto/datum; lako svođenje na osnovu (`osnova`: skida padežni nastavak), stop-reči, fuzzy 0.2 (reči ≥5 slova), prefix (≥4). Upit: latinica→ćirilica; proširenje iz `porodica.json` (`upit`: Предраг→Драган, муж→Никола); prepoznavanje teme po `okidaci`/`en` u teme.json (odlomci te teme ×2, plus pretraga po `jezgro` rečima ×0.6); prepoznavanje godine/meseca/dana u upitu; najviše 2 odlomka po zapisu. Opcije: `doDatuma`, `tema`, `dan` (režim „Један дан“: do 3 odlomka tog dana idu prvi).
 - 3.1: Dodat `data/dogadjaji.json` — ručna mapa ključnih događaja (ulazak u Ćupriju, prva noć, povratak u Beograd, oslobođenje, o dnevniku, smrt majke 15. 2. 1917) sa okidačima → zapisi dobijaju prednost. Razlog: čisto leksička pretraga ne nalazi „22. окт. 1915“ na pitanje o ulasku vojske. Lako se dopunjuje.
 - 3.2: Proba `npm run search`: A1 → 1915-10-21, 1915-10-22 (#1–#3) ✓; A2 → 1915-10-22#2 (#1) ✓; A3 → 1916-01-16, -17, -09 ✓; A7 → 1918-10-19/-17 ✓; A9 → zapisi sa Migodom ✓; A6 (grejanje) slabije — nalazi zapise sa „дрва/ложимо“, ali ne nužno najbolje (ograničenje leksičke pretrage; vektorska pretraga je Faza 9).
+- 4.1: `prompts/natalija.md` i `prompts/kustos.md` čitaju se pri SVAKOM zahtevu (izmena prompta važi bez restarta). `server/prompt.js`: sistemski prompt = stabilni blok (uloga; za Kustosa i porodica + pojmovnik + predgovor + kontekst.md, sa `cache_control`) + promenljivi blok (režim, horizont, odlomci sa oznakom `[id]`). Kustos dobija i odrednice registra koje pitanje pominje.
+- 4.2: `server/llm.js` — provajderi `mock`, `anthropic`, `ollama` (async generatori). Red `[[ИЗВОРИ: …]]` se zadržava iz toka (`propustiTok`) i parsira (`izdvojIzvore`); prazan red = bez izvora, bez reda = top 3. **Anthropic: `temperature` se NE šalje** (noviji Claude modeli je odbijaju sa 400) — umesto toga `LLM_EFFORT=low`; `LLM_MAX_TOKENS=4000` jer razmišljanje modela troši iste tokene (dužinu odgovora drži prompt: do 150 reči). Za Opus 5.x/Sonnet 5.5/Fable uključen je serverski rezervni model pri odbijanju (`fallbacks: "default"`, beta; gasi se sa `LLM_FALLBACKS=off`; ako API odbije parametar, zahtev se ponavlja bez njega). SDK @anthropic-ai/sdk 1.8.
+- 4.3: `server/index.js` — rute iz CLAUDE.md + `GET /api/dan/:datum` (traka režima „Један дан“), `GET /api/test-pitanja`, `POST /api/test-rezultati`. SSE događaji: `meta`, `token`, `izvori`, `kraj` (tema + 3 predloga), `greska`. Odlomak na kartici izvora bira se oko citata iz odgovora. `data/predlozi.json` = ponuđena pitanja po temama. Provereno curl-om/skriptom sa mock provajderom: razgovor, dan, kustos, latinica, prazno pitanje (400), datum van opsega (400), feedback.
+- RAZVOJ: server se u ovoj sesiji pokreće preko `.claude/launch.json` (preview alat, port 3100); `.claude/` je u .gitignore.
 
 ## Sledeći korak
-- Faza 4.1: prompts/natalija.md, prompts/kustos.md, server/prompt.js.
+- Faza 5.1: public/index.html, CSS promenljive, fontovi (Literata + Inter lokalno u public/fonts/), početni ekran.
