@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="sr-Cyrl" data-tema="svetla" data-rezim="razgovor">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Наталија Аранђеловић · Дневник 1915–1918</title>
+  <meta name="description" content="Интерактивна интерпретација дневника Наталије Аранђеловић из окупиране Србије 1915–1918. Историјски архив Београда.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/img/znak.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/literata-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/fontovi.css">
+  <link rel="stylesheet" href="/css/stil.css">
+  <script>
+    // tema i pismo pre prvog iscrtavanja (bez treptaja)
+    (function () {
+      try {
+        var t = localStorage.getItem('natalija-tema');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'tamna' : 'svetla';
+        document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    })();
+  </script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="preskoci" href="#polje">Пређи на поље за питање</a>
+
+  <header class="zaglavlje">
+    <div class="naslov">
+      <h1><span class="naslov-ime">Наталија Аранђеловић</span> <span class="naslov-tacka" aria-hidden="true">·</span> <span class="naslov-delo">Дневник 1915–1918</span></h1>
+      <p class="podnaslov">Интерактивна интерпретација заснована на дневнику · Историјски архив Београда</p>
+    </div>
+    <nav class="rezimi" aria-label="Режим разговора">
+      <button type="button" data-rezim="razgovor" aria-pressed="true">Разговор</button>
+      <button type="button" data-rezim="dan" aria-pressed="false">Један дан</button>
+      <button type="button" data-rezim="teme" aria-pressed="false">Теме</button>
+      <button type="button" data-rezim="kustos" aria-pressed="false">Кустос</button>
+    </nav>
+    <div class="alati">
+      <div class="pismo" role="group" aria-label="Писмо интерфејса">
+        <button type="button" data-pismo="cir" aria-pressed="true" data-original>Ћирилица</button>
+        <button type="button" data-pismo="lat" aria-pressed="false" data-original>Latinica</button>
+      </div>
+      <button type="button" class="dugme-tema" id="dugme-tema" aria-label="Тамна тема" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="ikona-mesec" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/><g class="ikona-sunce"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="okvir">
+    <aside class="osa" id="osa" aria-label="Временска оса дневника">
+      <p class="osa-mesta"><span>Ћуприја</span> <span aria-hidden="true">→</span> <span>Београд</span></p>
+      <ol class="osa-lista" id="osa-lista"></ol>
+    </aside>
+
+    <main class="sredina" id="sredina">
+      <div class="traka-dana" id="traka-dana" hidden></div>
+      <div class="tok" id="tok">
+        <section class="pocetak" id="pocetak" aria-labelledby="pocetak-naslov"></section>
+        <ol class="poruke" id="poruke" aria-label="Разговор"></ol>
+      </div>
+      <form class="unos" id="unos" autocomplete="off">
+        <div class="cipovi" id="cipovi" aria-label="Понуђена питања"></div>
+        <div class="oznaka-teme" id="oznaka-teme" hidden></div>
+        <div class="red-unosa">
+          <label class="sr-only" for="polje">Ваше питање</label>
+          <textarea id="polje" name="pitanje" rows="1" maxlength="600" placeholder="Питајте Наталију…" enterkeyhint="send"></textarea>
+          <button type="submit" class="dugme-posalji" id="dugme-posalji">Пошаљи</button>
+        </div>
+        <p class="napomena-unosa">Одговара вештачка интелигенција, искључиво на основу дневника. Enter шаље, Shift+Enter нов ред.</p>
+      </form>
+    </main>
+
+    <aside class="izvori" id="izvori" aria-labelledby="izvori-naslov">
+      <h2 id="izvori-naslov">Из дневника</h2>
+      <div class="izvori-lista" id="izvori-lista"></div>
+    </aside>
+  </div>
+
+  <div class="fioka-pozadina" id="fioka-pozadina" hidden></div>
+  <aside class="fioka" id="fioka" role="dialog" aria-modal="true" aria-labelledby="fioka-naslov" hidden tabindex="-1"></aside>
+
+  <div class="sr-only" id="objava" role="status" aria-live="polite"></div>
+  <noscript><p class="bez-skripte">За разговор са дневником потребан је JavaScript.</p></noscript>
+</body>
+</html>

@@ -110,6 +110,16 @@ app.get('/health', (_req, res) => {
   });
 });
 
+app.get('/api/postavka', (_req, res) => {
+  // portret dodaje korisnik: public/img/portret.(jpg|jpeg|png|webp)
+  const portret = ['jpg', 'jpeg', 'png', 'webp'].map((e) => `portret.${e}`).find((f) => fs.existsSync(path.join(KOREN, 'public', 'img', f)));
+  res.json({
+    portret: portret ? `/img/${portret}` : null,
+    provajder: podrazumevaniProvajder(),
+    provajderi: dostupniProvajderi(),
+  });
+});
+
 app.get('/api/kalendar', (_req, res) => {
   const meseci = new Map();
   for (const z of zapisi) {

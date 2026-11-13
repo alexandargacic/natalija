@@ -24,9 +24,10 @@
 - [x] 4.3 server/index.js (rute, SSE, rate limit)
 
 ## Faza 5 — Frontend
-- [ ] 5.1 Osnova: index.html, CSS promenljive, fontovi, tamna tema, zaglavlje, početni ekran
-- [ ] 5.2 Razgovor: streaming, efekat mastila, unos, čipovi, greške, feedback
+- [x] 5.1 Osnova: index.html, CSS promenljive, fontovi, tamna tema, zaglavlje, početni ekran
+- [x] 5.2 Razgovor: streaming, efekat mastila, unos, čipovi, greške, feedback
 - [ ] 5.3 Desna kolona izvora + fioka sa celim zapisom
+  → U TOKU: kod je napisan (public/js/izvori.js); kartice izvora u desnoj koloni PROVERENE na ekranu; fioka („Прочитај цео запис“) još NIJE kliknuta/proverena.
 - [ ] 5.4 Vremenska osa i režim „Један дан“
 - [ ] 5.5 Režimi „Теме“ i „Кустос“; prekidač Ћирилица/Latinica
 - [ ] 5.6 Mobilni raspored i pristupačnost
@@ -64,6 +65,10 @@
 - 4.2: `server/llm.js` — provajderi `mock`, `anthropic`, `ollama` (async generatori). Red `[[ИЗВОРИ: …]]` se zadržava iz toka (`propustiTok`) i parsira (`izdvojIzvore`); prazan red = bez izvora, bez reda = top 3. **Anthropic: `temperature` se NE šalje** (noviji Claude modeli je odbijaju sa 400) — umesto toga `LLM_EFFORT=low`; `LLM_MAX_TOKENS=4000` jer razmišljanje modela troši iste tokene (dužinu odgovora drži prompt: do 150 reči). Za Opus 5.x/Sonnet 5.5/Fable uključen je serverski rezervni model pri odbijanju (`fallbacks: "default"`, beta; gasi se sa `LLM_FALLBACKS=off`; ako API odbije parametar, zahtev se ponavlja bez njega). SDK @anthropic-ai/sdk 1.8.
 - 4.3: `server/index.js` — rute iz CLAUDE.md + `GET /api/dan/:datum` (traka režima „Један дан“), `GET /api/test-pitanja`, `POST /api/test-rezultati`. SSE događaji: `meta`, `token`, `izvori`, `kraj` (tema + 3 predloga), `greska`. Odlomak na kartici izvora bira se oko citata iz odgovora. `data/predlozi.json` = ponuđena pitanja po temama. Provereno curl-om/skriptom sa mock provajderom: razgovor, dan, kustos, latinica, prazno pitanje (400), datum van opsega (400), feedback.
 - RAZVOJ: server se u ovoj sesiji pokreće preko `.claude/launch.json` (preview alat, port 3100); `.claude/` je u .gitignore.
+- 5.1–5.2: Frontend bez build koraka: `public/index.html`, `css/fontovi.css` (Literata + Inter, varijabilni woff2 lokalno u `public/fonts/`, OFL licence priložene), `css/stil.css` (sve promenljive, tamna tema preko `data-tema`, Kustos preko `data-rezim`), JS moduli u `public/js/`: `stanje.js`, `api.js` (SSE klijent), `pismo.js` (Ћирилица/Latinica: interfejs je pisan ćirilicom, u latiničnom režimu MutationObserver preslovljava tekst; `[data-original]` se ne dira — pitanja i odgovori), `osa.js`, `izvori.js`, `razgovor.js` (niti po režimu: razgovor/teme dele nit, `dan:DATUM`, `kustos`), `app.js`, `ikone.js`. Dodata ruta `GET /api/postavka` (portret: `public/img/portret.(jpg|png|webp)` ako postoji, inače monogram „НА“).
+- 5.1–5.2 PROVERENO u pregledaču (1440×900, mock): početni ekran, vremenska osa, klik na ponuđeno pitanje → streaming sa efektom mastila, pečat datuma, 👍/👎, čipovi (3 predloga), desna kolona sa 2 isečka. Bez JS grešaka u konzoli.
+- NIJE JOŠ PROVERENO (kod postoji): fioka sa celim zapisom, režim „Један дан“ (klik na osu, traka dana), Теме, Кустос, prekidač Latinica, tamna tema, mobilni raspored (<760px i <1100px), kurziv srpskih oblika (б г д п т) u Literati, tastatura/fokus.
 
 ## Sledeći korak
-- Faza 5.1: public/index.html, CSS promenljive, fontovi (Literata + Inter lokalno u public/fonts/), početni ekran.
+- Pokreni server (`npm start`, port 3100; treba Node — vidi belešku NODE) i proveri u pregledaču redom stavke iz „NIJE JOŠ PROVERENO“ (Faza 5.3 → 5.6), popravi šta ne radi, pa označi 5.3–5.6.
+- Zatim Faza 6 (anthropic: treba `.env` sa ANTHROPIC_API_KEY i LLM_MODEL; ako ključa nema — zabeleži i preskoči), Faza 7 (`data/test_pitanja.json`, `public/test.html`; rute `/test`, `/api/test-pitanja`, `/api/test-rezultati` već postoje u server/index.js), Faza 8 (README.md, pregled, commit „v0.1“).
