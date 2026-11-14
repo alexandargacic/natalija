@@ -41,9 +41,21 @@ Očekivano: 1001 zapis (1915: 72, 1916: 366, 1917: 313, 1918: 250), 1033 odlomka
 
 ## Pokretanje
 
+Najjednostavnije na Windows-u: dvoklik na **`pokreni.bat`** u folderu projekta. Otvara se prozor sa serverom i stranica u pregledaču; server radi dok je taj prozor otvoren.
+
+Iz terminala:
+
 ```bash
 npm start
 ```
+
+Ako PowerShell javi „running scripts is disabled on this system“ (blokira `npm.ps1`), pokrenite umesto toga:
+
+```bash
+npm.cmd start
+```
+
+ili direktno `node server/index.js`. Isto važi za ostale komande (`npm.cmd install`, `npm.cmd run prep`…).
 
 Zatim otvorite <http://localhost:3100>. Aplikacija radi i **bez modela i bez API ključa**:
 
