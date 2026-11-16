@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { trazi, zapisi, zapisPoId, odlomci as sviOdlomci, teme, predlozi as sviPredlozi, prozorOko, normPitanje, recenice } from './search.js';
 import { sastaviPrompt, formatDatum, gradja, PRVI_DAN, POSLEDNJI_DAN } from './prompt.js';
 import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniProvajder, GreskaLLM } from './llm.js';
+import { pitanjaZaZapis, odlomakZaPitanje } from './dan_pitanja.js';
 import { latUCir, cirULat, pismo, imaLatinicu, jeEngleski } from './translit.js';
 
 const KOREN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -198,6 +199,8 @@ app.get('/api/dan/:datum', (req, res) => {
     datum_greg_tekst: formatDatum(greg),
     ima_zapis: z.datum_jul === d || Boolean(z.datum_do && z.datum_do >= d),
     zapis: { id: z.id, mesto: z.mesto, dan: z.dan, praznik: z.praznik, datum_tekst: formatDatum(z.datum_jul) },
+    // pitanja o kojima zapis tog dana (ili poslednji pre njega) zaista govori
+    pitanja: pitanjaZaZapis(z),
   });
 });
 
@@ -234,6 +237,14 @@ app.post('/api/chat', ogranici, async (req, res) => {
     // ako filter teme ne da ništa, probaj bez njega
     const nadjeni = pretraga.odlomci.length || !tema ? pretraga : trazi(pitanje, { doDatuma: dan, dan });
     const zapisDana = dan ? zapisZaDan(dan) : null;
+    // ponuđeno pitanje za dan: odlomak u kome zapis o tome govori ide prvi, sa isečkom oko tog mesta
+    const zaDan = zapisDana ? odlomakZaPitanje(nadjeni.upitCir || pitanje, zapisDana) : null;
+    if (zaDan) {
+      nadjeni.odlomci = [
+        { ...zaDan.odlomak, ocena: 999, isecak: zaDan.isecak, pouzdanost: 99, pogodjeno: 99, provereno: true },
+        ...nadjeni.odlomci.filter((o) => o.id !== zaDan.odlomak.id),
+      ].slice(0, Math.max(6, nadjeni.odlomci.length));
+    }
     const { system, messages, horizont } = sastaviPrompt({
       rezim, pitanje, upitCir: nadjeni.upitCir, odlomci: nadjeni.odlomci, dan, tema, istorija, zapisPoId, zapisi, zapisDana,
     });
@@ -273,7 +284,7 @@ app.post('/api/chat', ogranici, async (req, res) => {
     posalji('kraj', {
       tekst,
       tema: temaOdgovora,
-      predlozi: rezim === 'kustos' ? [] : predloziZaTemu(temaOdgovora, 3, pitanje),
+      predlozi: rezim === 'kustos' ? [] : zapisDana ? pitanjaZaZapis(zapisDana) : predloziZaTemu(temaOdgovora, 3, pitanje),
     });
   } catch (e) {
     if (!prekid.signal.aborted) {

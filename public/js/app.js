@@ -22,7 +22,16 @@ const PITANJA_KUSTOS = [
   'Ко су била Наталијина деца и како их зове у дневнику?',
   'Како је дневник доспео у Историјски архив Београда?',
 ];
-const PITANJA_DAN = ['Шта се данас десило?', 'Како су деца?', 'Има ли вести од Николе?', 'Шта се прича у вароши?'];
+// režim „Један дан“: pitanja stižu sa servera (/api/dan) i vezana su za ono o čemu zapis tog dana govori
+const PITANJE_DAN_OPSTE = 'Шта се данас десило?';
+const pitanjaDana = () => (stanje.danInfo && stanje.danInfo.pitanja && stanje.danInfo.pitanja.length ? stanje.danInfo.pitanja : [PITANJE_DAN_OPSTE]);
+const postavljenaDan = new Set(); // već postavljena pitanja za izabrani dan (da se čipovi ne ponavljaju)
+/** Do tri pitanja za dan koja još nisu postavljena; kad se potroše, kreće iznova. */
+function cipoviDana() {
+  const sva = pitanjaDana();
+  const nova = sva.filter((p) => !postavljenaDan.has(p));
+  return nasumicna(nova.length ? nova : sva, 3);
+}
 const BRZI_DANI = [
   ['1915-10-22', 'Немачка војска улази у Ћуприју'],
   ['1916-01-31', 'Повратак у Београд'],
@@ -46,7 +55,7 @@ function monogram() {
 
 function karticePitanja(pitanja) {
   return el('div', { class: 'kartice-pitanja' }, pitanja.map((p) =>
-    el('button', { type: 'button', class: 'kartica-pitanje', onclick: () => pitaj(naPismu(p)) }, p)));
+    el('button', { type: 'button', class: 'kartica-pitanje', onclick: () => { postavljenaDan.add(p); pitaj(naPismu(p)); } }, p)));
 }
 
 function pocetakRazgovor() {
@@ -145,7 +154,7 @@ function pocetakDan() {
       ? 'Наталија је овог дана писала у дневник. Питајте је шта се десило — одговара као да је још тај дан.'
       : `За овај дан у дневнику нема записа; последњи пре њега је од ${i.zapis.datum_tekst} Наталија зна само оно што је до тада записала.`),
     el('h3', {}, 'Питајте, на пример'),
-    karticePitanja(PITANJA_DAN),
+    karticePitanja(pitanjaDana()),
     el('button', { type: 'button', class: 'dugme-tiho', onclick: () => otvoriZapis(i.zapis.id) },
       i.ima_zapis ? 'Прочитај запис овог дана' : 'Прочитај последњи запис'),
   ];
@@ -213,14 +222,14 @@ const imaUnos = () => stanje.postavka.slobodanUnos !== false;
 /** Tri ponuđena pitanja za trenutni režim (kad server nije predložio svoja). */
 function podrazumevaniCipovi() {
   if (stanje.rezim === 'kustos') return nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3);
-  if (stanje.rezim === 'dan') return nasumicna(PITANJA_DAN, 3);
+  if (stanje.rezim === 'dan') return cipoviDana();
   return nasumicna(svaPitanja.length ? svaPitanja : pocetnaPitanja, 3);
 }
 
 function postaviCipove(pitanja) {
   const c = $('#cipovi');
   c.textContent = '';
-  for (const p of pitanja) c.append(el('button', { type: 'button', class: 'cip', title: p, onclick: () => pitaj(naPismu(p)) }, p));
+  for (const p of pitanja) c.append(el('button', { type: 'button', class: 'cip', title: p, onclick: () => { postavljenaDan.add(p); pitaj(naPismu(p)); } }, p));
   // bez polja za unos čipovi su jedini put do sledećeg pitanja: ponudi i druga
   if (pitanja.length && !imaUnos()) {
     c.append(el('button', { type: 'button', class: 'cip cip-jos', onclick: () => postaviCipove(podrazumevaniCipovi()) }, 'Друга питања'));
@@ -274,6 +283,7 @@ async function izaberiDan(iso) {
   stanje.biraTemu = false;
   stanje.datum = iso;
   stanje.danInfo = null;
+  postavljenaDan.clear();
   if (iso) {
     try {
       stanje.danInfo = await uzmi(`/api/dan/${iso}`);
@@ -343,7 +353,7 @@ na('zauzeto', (z) => {
 });
 na('nit-promenjena', () => { osveziPocetak(); });
 na('odgovor-gotov', ({ predlozi, rezim }) => {
-  postaviCipove(rezim === 'kustos' ? nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3) : rezim === 'dan' ? nasumicna(PITANJA_DAN, 3) : predlozi);
+  postaviCipove(rezim === 'kustos' ? nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3) : rezim === 'dan' ? cipoviDana() : predlozi);
 });
 na('izaberi-dan', (iso) => izaberiDan(iso));
 
