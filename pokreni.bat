@@ -14,6 +14,9 @@ if not exist node_modules (
   call npm.cmd install
 )
 
+rem Ako je stari server ostao da radi (zaboravljen prozor), ugasi ga da port 3100 bude slobodan.
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":3100 .*LISTENING"') do taskkill /f /fi "IMAGENAME eq node.exe" /pid %%p >nul 2>nul
+
 echo.
 echo Server se pokrece na http://localhost:3100
 echo Ostavite ovaj prozor otvoren. Za zaustavljanje pritisnite Ctrl+C ili zatvorite prozor.

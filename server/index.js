@@ -339,6 +339,13 @@ app.get('/js/translit.js', (_req, res) => res.sendFile(path.join(KOREN, 'server'
 app.get('/test', (_req, res) => res.sendFile(path.join(KOREN, 'public', 'test.html')));
 app.use(express.static(path.join(KOREN, 'public'), { extensions: ['html'] }));
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Наталија — дневник 1915–1918: http://localhost:${PORT}  (провајдер: ${podrazumevaniProvajder()}, записа: ${zapisi.length})`);
+});
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} je zauzet: server je verovatno vec pokrenut u drugom prozoru. Zatvorite taj prozor (ili otvorite http://localhost:${PORT}), pa pokusajte ponovo.`);
+    process.exit(1);
+  }
+  throw e;
 });
