@@ -22,16 +22,6 @@ const PITANJA_KUSTOS = [
   'Ко су била Наталијина деца и како их зове у дневнику?',
   'Како је дневник доспео у Историјски архив Београда?',
 ];
-// režim „Један дан“: pitanja stižu sa servera (/api/dan) i vezana su za ono o čemu zapis tog dana govori
-const PITANJE_DAN_OPSTE = 'Шта се данас десило?';
-const pitanjaDana = () => (stanje.danInfo && stanje.danInfo.pitanja && stanje.danInfo.pitanja.length ? stanje.danInfo.pitanja : [PITANJE_DAN_OPSTE]);
-const postavljenaDan = new Set(); // već postavljena pitanja za izabrani dan (da se čipovi ne ponavljaju)
-/** Do tri pitanja za dan koja još nisu postavljena; kad se potroše, kreće iznova. */
-function cipoviDana() {
-  const sva = pitanjaDana();
-  const nova = sva.filter((p) => !postavljenaDan.has(p));
-  return nasumicna(nova.length ? nova : sva, 3);
-}
 const BRZI_DANI = [
   ['1915-10-22', 'Немачка војска улази у Ћуприју'],
   ['1916-01-31', 'Повратак у Београд'],
@@ -55,7 +45,7 @@ function monogram() {
 
 function karticePitanja(pitanja) {
   return el('div', { class: 'kartice-pitanja' }, pitanja.map((p) =>
-    el('button', { type: 'button', class: 'kartica-pitanje', onclick: () => { postavljenaDan.add(p); pitaj(naPismu(p)); } }, p)));
+    el('button', { type: 'button', class: 'kartica-pitanje', onclick: () => pitaj(naPismu(p)) }, p)));
 }
 
 function pocetakRazgovor() {
@@ -164,10 +154,6 @@ function pocetakDan() {
       z.fusnote && z.fusnote.length ? el('div', { class: 'fioka-fusnote' },
         el('h3', {}, 'Напомене приређивача'),
         el('ul', {}, z.fusnote.map((f) => el('li', {}, f)))) : null),
-    // kad razgovor o ovom danu već traje, pitanja su u čipovima ispod
-    nitJePrazna() ? el('div', { class: 'pitanja-dana' },
-      el('h3', {}, 'Питајте Наталију о овом дану'),
-      karticePitanja(pitanjaDana())) : null,
   ].filter(Boolean);
 }
 
@@ -191,7 +177,8 @@ function osveziPocetak() {
   p.hidden = !sadrzaj;
   const poruke = $('#tok .poruke');
   if (poruke) poruke.hidden = stanje.rezim === 'teme' && stanje.biraTemu;
-  const bezUnosa = (stanje.rezim === 'dan' && !stanje.datum);
+  // režim dana je za čitanje: bez ponuđenih pitanja; polje za unos samo kad je model uključen
+  const bezUnosa = stanje.rezim === 'dan' && (!stanje.datum || !imaUnos());
   $('#unos').hidden = bezUnosa;
 }
 
@@ -234,14 +221,14 @@ const imaUnos = () => stanje.postavka.slobodanUnos !== false;
 /** Tri ponuđena pitanja za trenutni režim (kad server nije predložio svoja). */
 function podrazumevaniCipovi() {
   if (stanje.rezim === 'kustos') return nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3);
-  if (stanje.rezim === 'dan') return cipoviDana();
+  if (stanje.rezim === 'dan') return [];
   return nasumicna(svaPitanja.length ? svaPitanja : pocetnaPitanja, 3);
 }
 
 function postaviCipove(pitanja) {
   const c = $('#cipovi');
   c.textContent = '';
-  for (const p of pitanja) c.append(el('button', { type: 'button', class: 'cip', title: p, onclick: () => { postavljenaDan.add(p); pitaj(naPismu(p)); } }, p));
+  for (const p of pitanja) c.append(el('button', { type: 'button', class: 'cip', title: p, onclick: () => pitaj(naPismu(p)) }, p));
   // bez polja za unos čipovi su jedini put do sledećeg pitanja: ponudi i druga
   if (pitanja.length && !imaUnos()) {
     c.append(el('button', { type: 'button', class: 'cip cip-jos', onclick: () => postaviCipove(podrazumevaniCipovi()) }, 'Друга питања'));
@@ -295,7 +282,6 @@ async function izaberiDan(iso) {
   stanje.biraTemu = false;
   stanje.datum = iso;
   stanje.danInfo = null;
-  postavljenaDan.clear();
   if (iso) {
     try {
       stanje.danInfo = await uzmi(`/api/dan/${iso}`);
@@ -366,7 +352,7 @@ na('zauzeto', (z) => {
 });
 na('nit-promenjena', () => { osveziPocetak(); });
 na('odgovor-gotov', ({ predlozi, rezim }) => {
-  postaviCipove(rezim === 'kustos' ? nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3) : rezim === 'dan' ? cipoviDana() : predlozi);
+  postaviCipove(rezim === 'kustos' ? nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3) : rezim === 'dan' ? [] : predlozi);
 });
 na('izaberi-dan', (iso) => izaberiDan(iso));
 
