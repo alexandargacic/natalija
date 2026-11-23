@@ -524,3 +524,11 @@ ol, ul { list-style: none; }
   .korica { margin-bottom: 18px; }
   .korica img { height: 180px; }
 }
+
+/* Natalijin portret (public/img/portret.jpg) uz njene odgovore */
+.odgovor-glava .avatar {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover;
+  border: 1px solid var(--linija-jaca); box-shadow: 0 0 0 2px var(--povrs);
+}
+.odgovor-glava .avatar + .oznaka-glasa { margin-left: -4px; }
+[data-tema="tamna"] .monogram img, [data-tema="tamna"] .odgovor-glava .avatar { filter: brightness(.9); }

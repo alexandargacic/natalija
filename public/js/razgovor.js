@@ -103,7 +103,9 @@ export async function pitaj(pitanje) {
 
   const tekstEl = el('div', { class: 'odgovor-tekst', 'data-original': true },
     el('p', {}, el('span', { class: 'pise', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'))));
+  const portret = !kustos && stanje.postavka && stanje.postavka.portret;
   const glava = el('div', { class: 'odgovor-glava' },
+    portret ? el('img', { class: 'avatar', src: portret, alt: '', width: '28', height: '28', decoding: 'async' }) : null,
     el('span', { class: 'oznaka-glasa' }, kustos ? 'Архивиста' : 'Наталија'));
   const odgovorEl = el('li', { class: 'poruka-odgovor', 'data-rezim-poruke': rezim }, glava, tekstEl);
   n.lista.append(
