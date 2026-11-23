@@ -198,7 +198,12 @@ app.get('/api/dan/:datum', (req, res) => {
     datum_tekst: formatDatum(d),
     datum_greg_tekst: formatDatum(greg),
     ima_zapis: z.datum_jul === d || Boolean(z.datum_do && z.datum_do >= d),
-    zapis: { id: z.id, mesto: z.mesto, dan: z.dan, praznik: z.praznik, datum_tekst: formatDatum(z.datum_jul) },
+    zapis: {
+      id: z.id, mesto: z.mesto, dan: z.dan, praznik: z.praznik, datum_tekst: formatDatum(z.datum_jul),
+      datum_do_tekst: z.datum_do ? formatDatum(z.datum_do) : null,
+      // ceo zapis: prikazuje se odmah po izboru dana, bez pitanja
+      strana_od: z.strana_od, strana_do: z.strana_do, tekst: z.tekst, fusnote: z.fusnote || [],
+    },
     // pitanja o kojima zapis tog dana (ili poslednji pre njega) zaista govori
     pitanja: pitanjaZaZapis(z),
   });

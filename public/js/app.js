@@ -143,21 +143,32 @@ function pocetakDanIzbor() {
   ];
 }
 
+/** Režim „Један дан“: ceo zapis izabranog dana odmah, kao stranica dnevnika; pitanja su ispod, po želji. */
 function pocetakDan() {
   const i = stanje.danInfo;
+  const z = i.zapis;
+  const strane = z.strana_od === z.strana_do ? `стр. ${z.strana_od}` : `стр. ${z.strana_od}–${z.strana_do}`;
+  const naslov = i.ima_zapis && z.datum_do_tekst
+    ? `${z.datum_tekst.replace(/\.$/, '')} – ${z.datum_do_tekst.replace(/\.$/, '')}`
+    : i.datum_tekst.replace(/\.$/, '');
+  const pasusi = (z.tekst || '').split(/\n/).filter((p) => p.trim());
   return [
     el('div', { class: 'pocetak-glava' }, monogram(),
       el('div', {},
-        el('p', { class: 'nadnaslov' }, `${i.zapis.mesto} · ${i.zapis.dan}${i.zapis.praznik ? ` · ${i.zapis.praznik}` : ''}`),
-        el('h2', { id: 'pocetak-naslov' }, i.datum_tekst.replace(/\.$/, '')))),
-    el('p', { class: 'uvod' }, i.ima_zapis
-      ? 'Наталија је овог дана писала у дневник. Питајте је шта се десило — одговара као да је још тај дан.'
-      : `За овај дан у дневнику нема записа; последњи пре њега је од ${i.zapis.datum_tekst} Наталија зна само оно што је до тада записала.`),
-    el('h3', {}, 'Питајте, на пример'),
-    karticePitanja(pitanjaDana()),
-    el('button', { type: 'button', class: 'dugme-tiho', onclick: () => otvoriZapis(i.zapis.id) },
-      i.ima_zapis ? 'Прочитај запис овог дана' : 'Прочитај последњи запис'),
-  ];
+        el('p', { class: 'nadnaslov' }, `${z.mesto} · ${z.dan}${z.praznik ? ` · ${z.praznik}` : ''}`),
+        el('h2', { id: 'pocetak-naslov' }, naslov))),
+    i.ima_zapis ? null : el('p', { class: 'napomena' }, `За овај дан у дневнику нема записа. Ово је последњи запис пре њега, од ${z.datum_tekst.replace(/\.$/, '')}.`),
+    el('article', { class: 'zapis-dana', lang: 'sr-Cyrl', 'aria-label': `Запис од ${z.datum_tekst.replace(/\.$/, '')}` },
+      el('p', { class: 'zapis-meta' }, `${z.datum_tekst.replace(/\.$/, '')} · по новом ${i.datum_greg_tekst.replace(/\.$/, '')} · ${strane}`),
+      pasusi.map((p) => el('p', {}, p)),
+      z.fusnote && z.fusnote.length ? el('div', { class: 'fioka-fusnote' },
+        el('h3', {}, 'Напомене приређивача'),
+        el('ul', {}, z.fusnote.map((f) => el('li', {}, f)))) : null),
+    // kad razgovor o ovom danu već traje, pitanja su u čipovima ispod
+    nitJePrazna() ? el('div', { class: 'pitanja-dana' },
+      el('h3', {}, 'Питајте Наталију о овом дану'),
+      karticePitanja(pitanjaDana())) : null,
+  ].filter(Boolean);
 }
 
 function osveziPocetak() {
@@ -165,12 +176,13 @@ function osveziPocetak() {
   let sadrzaj = null;
   if (stanje.rezim === 'teme' && (stanje.biraTemu || (!stanje.tema && nitJePrazna()))) sadrzaj = pocetakTeme();
   else if (stanje.rezim === 'dan' && !stanje.datum) sadrzaj = pocetakDanIzbor();
+  else if (stanje.rezim === 'dan' && stanje.danInfo) sadrzaj = pocetakDan(); // zapis dana ostaje iznad razgovora
   else if (nitJePrazna()) {
     sadrzaj = stanje.rezim === 'kustos' ? pocetakKustos()
       : stanje.rezim === 'dan' ? pocetakDan()
         : stanje.rezim === 'teme' ? pocetakTeme() : pocetakRazgovor();
   }
-  const kljuc = sadrzaj ? `${stanje.rezim}|${stanje.datum}|${stanje.biraTemu}|${stanje.teme.length}|${pocetnaPitanja.length}` : '';
+  const kljuc = sadrzaj ? `${stanje.rezim}|${stanje.datum}|${nitJePrazna()}|${stanje.biraTemu}|${stanje.teme.length}|${pocetnaPitanja.length}` : '';
   if (p.dataset.kljuc !== kljuc || !sadrzaj) {
     p.dataset.kljuc = kljuc;
     p.textContent = '';
@@ -254,7 +266,7 @@ function osveziSve() {
   if (!imaUnos()) {
     // bez modela: u režimu dana odgovor je odlomak iz zapisa tog dana, inače pripremljen odgovor
     $('.napomena-unosa').textContent = stanje.rezim === 'dan'
-      ? 'Изаберите неко од понуђених питања — одговор је одломак из записа изабраног дана. Слободно постављање питања биће могуће кад се укључи модел.'
+      ? 'Изнад је цео запис изабраног дана. Ако желите, изаберите неко од понуђених питања — одговор је одломак из тог записа. Слободно постављање питања биће могуће кад се укључи модел.'
       : 'Изаберите неко од понуђених питања — одговори су припремљени на основу дневника. Слободно постављање питања биће могуће кад се укључи модел.';
   }
   osveziPocetak();
@@ -298,7 +310,8 @@ async function izaberiDan(iso) {
   prikaziNit();
   osveziSve();
   osveziCipove();
-  $('#tok').scrollTop = nitJePrazna() ? 0 : $('#tok').scrollHeight;
+  // novi dan: čitanje počinje od vrha zapisa (i kad razgovor o njemu već postoji)
+  $('#tok').scrollTop = iso ? 0 : nitJePrazna() ? 0 : $('#tok').scrollHeight;
   if (iso && stanje.danInfo) objavi(`Изабран дан: ${stanje.danInfo.datum_tekst}`);
 }
 
