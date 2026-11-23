@@ -495,3 +495,32 @@ ol, ul { list-style: none; }
   .zapis-dana { padding: 16px 16px 18px; }
   .zapis-dana p:not(.zapis-meta) { font-size: 17.5px; }
 }
+
+/* ---------- korica izdanja: naslovna fotografija i blaga pozadina ---------- */
+.korica { margin: 0 0 26px; }
+.korica img {
+  display: block; width: 100%; height: clamp(190px, 34vh, 340px); object-fit: cover; object-position: 50% 58%;
+  border-radius: 6px; border: 1px solid var(--linija);
+  box-shadow: 0 0 0 5px var(--povrs), 0 0 0 6px var(--linija), var(--senka, 0 8px 24px rgba(0,0,0,.08));
+}
+.korica figcaption { margin-top: 12px; font-size: 12px; letter-spacing: .04em; color: var(--sek); text-align: right; }
+[data-tema="tamna"] .korica img { filter: brightness(.82) contrast(1.05); }
+.pocetak:has(> .korica) { padding-top: clamp(18px, 4vh, 40px); }
+
+/* blaga slika korice iza razgovora: samo atmosfera, tekst ostaje na papiru */
+.sredina::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: url("/img/korica.jpg") center 60% / cover no-repeat;
+  opacity: .08; filter: grayscale(.6) sepia(.25);
+  /* u koloni sa tekstom slika je skoro nestala, punija je samo na marginama */
+  --veo: linear-gradient(to right, #000 0, rgba(0,0,0,.25) calc(50% - (var(--kolona) / 2) - 40px),
+    rgba(0,0,0,.25) calc(50% + (var(--kolona) / 2) + 40px), #000 100%);
+  -webkit-mask-image: var(--veo); mask-image: var(--veo);
+}
+[data-tema="tamna"] .sredina::before { opacity: .09; filter: grayscale(.6) brightness(.7); }
+.sredina > * { position: relative; z-index: 1; }
+@media print { .sredina::before { display: none; } }
+@media (max-width: 759px) {
+  .korica { margin-bottom: 18px; }
+  .korica img { height: 180px; }
+}

@@ -159,6 +159,10 @@ Fraza mora doslovno da postoji u tekstu zapisa. Kad dodate novo ponuđeno pitanj
 
 Ubacite fotografiju u `public/img/` pod imenom `portret.jpg` (ili `.jpeg`, `.png`, `.webp`), po mogućstvu kvadratnu, najmanje 400×400 px. Na početnom ekranu ona zamenjuje monogram „НА“; ništa drugo ne treba menjati.
 
+## Fotografija sa korice
+
+Naslovna fotografija početnog ekrana i blaga pozadina iza razgovora su `public/img/korica.jpg` i `public/img/korica.webp` (pripremljene iz `izvor/Natalija.jpg`: prevedene iz CMYK u RGB). Za drugu sliku zamenite oba fajla istim imenima; prozirnost pozadine se menja u `public/css/stil.css` (`.sredina::before`, `opacity`).
+
 ## Kako se testira
 
 Otvorite <http://localhost:3100/test>. Stranica učitava 32 pitanja iz `data/test_pitanja.json` (činjenična, lična, „jedan dan“, van horizonta, izmišljanje, provokacije, kustos, pismo i jezik) i uz svako prikazuje odgovor, izvore i očekivano ponašanje.

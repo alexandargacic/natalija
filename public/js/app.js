@@ -48,8 +48,21 @@ function karticePitanja(pitanja) {
     el('button', { type: 'button', class: 'kartica-pitanje', onclick: () => pitaj(naPismu(p)) }, p)));
 }
 
+/** Fotografija sa korice izdanja (public/img/korica.*) — naslovna slika početnog ekrana. */
+function korica() {
+  return el('figure', { class: 'korica' },
+    el('picture', {},
+      el('source', { srcset: '/img/korica.webp', type: 'image/webp' }),
+      el('img', {
+        src: '/img/korica.jpg', width: '1200', height: '777', decoding: 'async',
+        alt: 'Београдска улица за време окупације: затворене радње, жене и деца на тротоару; преко калдрме Наталијин рукопис.',
+      })),
+    el('figcaption', {}, 'Са корице издања · Историјски архив Београда, 2019'));
+}
+
 function pocetakRazgovor() {
   return [
+    korica(),
     el('div', { class: 'pocetak-glava' }, monogram(),
       el('div', {},
         el('p', { class: 'nadnaslov' }, 'Београд и Ћуприја · 1915–1918'),
