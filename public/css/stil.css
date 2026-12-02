@@ -488,12 +488,30 @@ ol, ul { list-style: none; }
   border: 1px solid var(--linija); border-left: 2px solid var(--akc); border-radius: 0 8px 8px 0;
 }
 .zapis-dana .zapis-meta { font-size: 12.5px; letter-spacing: .04em; color: var(--sek); margin-bottom: 14px; }
-.zapis-dana p:not(.zapis-meta) { font-family: var(--serif); font-size: 19px; line-height: 1.65; max-width: 68ch; text-wrap: pretty; }
-.zapis-dana p:not(.zapis-meta) + p { text-indent: 1.4em; }
+.zapis-dana p:not(.zapis-meta, .zapis-pomoc) { font-family: var(--serif); font-size: 19px; line-height: 1.65; max-width: 68ch; text-wrap: pretty; }
+.zapis-dana p:not(.zapis-meta, .zapis-pomoc) + p:not(.zapis-pomoc) { text-indent: 1.4em; }
+.zapis-dana .zapis-pomoc { font-size: 12.5px; color: var(--sek); margin-top: 12px; }
+
+/* ---------- pojmovi u tekstu zapisa (rečnik) ---------- */
+.pojam {
+  cursor: help; border-radius: 2px;
+  text-decoration: underline dotted color-mix(in srgb, var(--akc) 70%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: .22em;
+}
+.pojam:hover, .pojam[aria-expanded="true"] { background: var(--akc-blago); }
+.pojam:focus-visible { outline: 2px solid var(--akc); outline-offset: 1px; }
+.pojam-osoba { text-decoration-style: solid; text-decoration-color: color-mix(in srgb, var(--plava) 55%, transparent); }
+.objasnjenje {
+  position: fixed; z-index: 40; padding: 12px 14px; border: 1px solid var(--linija-jaca); border-radius: 8px;
+  background: var(--povrs); color: var(--mastilo); box-shadow: var(--senka); font-family: var(--sans); font-size: 14px; line-height: 1.5;
+  animation: pojava .15s both;
+}
+.objasnjenje strong { font-family: var(--serif); font-size: 16px; margin-right: 8px; }
+.objasnjenje-vrsta { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--sek); }
+.objasnjenje p { margin-top: 6px; }
 .pitanja-dana { margin-top: 6px; }
 @media (max-width: 759px) {
   .zapis-dana { padding: 16px 16px 18px; }
-  .zapis-dana p:not(.zapis-meta) { font-size: 17.5px; }
+  .zapis-dana p:not(.zapis-meta, .zapis-pomoc) { font-size: 17.5px; }
 }
 
 /* ---------- korica izdanja: naslovna fotografija i blaga pozadina ---------- */

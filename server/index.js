@@ -162,6 +162,16 @@ app.get('/api/teme', (_req, res) => {
   })));
 });
 
+/** Rečnik za objašnjenja u zapisu: pojmovnik i članovi porodice (sa oblicima u kojima se javljaju u tekstu). */
+app.get('/api/recnik', (_req, res) => {
+  res.json({
+    pojmovnik: gradja.pojmovnik.map((p) => ({ rec: p.rec, oblici: p.oblici || [p.rec], znacenje: p.znacenje, izvor: p.izvor })),
+    porodica: gradja.porodica.osobe.map((o) => ({
+      ime: o.ime, puno_ime: o.puno_ime, srodstvo: o.srodstvo, godine: o.godine || null, opis: o.opis, oblici: o.oblici || [o.ime],
+    })),
+  });
+});
+
 app.get('/api/predlozi', (req, res) => {
   const tema = String(req.query.tema || '');
   if (tema && temaPoId.has(tema)) res.json({ tema, pitanja: predloziZaTemu(tema, 3) });

@@ -2,6 +2,7 @@
 
 import { el, $, javi, objavi } from './stanje.js';
 import { uzmi } from './api.js';
+import { ucitajRecnik, obelezi } from './recnik.js';
 
 /** Kartica izvora — isečak papira sa datumom, mestom, stranom i odlomkom. */
 export function karticaIzvora(i) {
@@ -67,13 +68,13 @@ function tasteriFioke(e) {
   }
 }
 
-/** Pasus sa istaknutim odlomkom (ako se odlomak nalazi u njemu). */
-function pasus(tekst, istakni) {
+/** Pasus sa istaknutim odlomkom (ako se odlomak nalazi u njemu) i podvučenim pojmovima iz rečnika. */
+function pasus(tekst, istakni, vec) {
   const kljuc = istakni ? istakni.slice(0, 60) : '';
   const poz = kljuc ? tekst.indexOf(kljuc) : -1;
-  if (poz === -1) return el('p', {}, tekst);
+  if (poz === -1) return el('p', {}, obelezi(tekst, vec));
   const kraj = Math.min(tekst.length, poz + istakni.length);
-  return el('p', {}, tekst.slice(0, poz), el('mark', {}, tekst.slice(poz, kraj)), tekst.slice(kraj));
+  return el('p', {}, obelezi(tekst.slice(0, poz), vec), el('mark', {}, obelezi(tekst.slice(poz, kraj), vec)), obelezi(tekst.slice(kraj), vec));
 }
 
 export async function otvoriZapis(id, istakni = '') {
@@ -81,7 +82,7 @@ export async function otvoriZapis(id, istakni = '') {
   if (fioka.hidden) prethodniFokus = document.activeElement;
   let z;
   try {
-    z = await uzmi(`/api/zapis/${encodeURIComponent(id)}`);
+    [z] = await Promise.all([uzmi(`/api/zapis/${encodeURIComponent(id)}`), ucitajRecnik()]);
   } catch (e) {
     objavi(e.message);
     return;
@@ -101,7 +102,7 @@ export async function otvoriZapis(id, istakni = '') {
         `${z.dan}${z.praznik ? ` · ${z.praznik}` : ''} · по новом календару ${z.datum_greg_tekst.replace(/\.$/, '')} · ${strane}`,
         z.napomena ? ` · ${z.napomena}` : null)),
     el('div', { class: 'fioka-telo', tabindex: '0' },
-      z.tekst.split('\n').map((p) => pasus(p, istakni)),
+      (() => { const vec = new Set(); return z.tekst.split('\n').map((p) => pasus(p, istakni, vec)); })(),
       z.fusnote.length ? el('div', { class: 'fioka-fusnote' },
         el('h3', {}, 'Напомене приређивача'),
         el('ul', {}, z.fusnote.map((f) => el('li', {}, f)))) : null),

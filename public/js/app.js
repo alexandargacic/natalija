@@ -7,6 +7,7 @@ import { napraviOsu, osveziOsu, zatvoriMesec } from './osa.js';
 import { otvoriZapis } from './izvori.js';
 import { pitaj, prikaziNit, nitJePrazna } from './razgovor.js';
 import { ikona } from './ikone.js';
+import { ucitajRecnik, obelezi } from './recnik.js';
 
 const koren = document.documentElement;
 const polje = $('#polje');
@@ -155,6 +156,7 @@ function pocetakDan() {
     ? `${z.datum_tekst.replace(/\.$/, '')} – ${z.datum_do_tekst.replace(/\.$/, '')}`
     : i.datum_tekst.replace(/\.$/, '');
   const pasusi = (z.tekst || '').split(/\n/).filter((p) => p.trim());
+  const obelezeno = new Set(); // pojam se podvlači samo prvi put u zapisu
   return [
     el('div', { class: 'pocetak-glava' }, monogram(),
       el('div', {},
@@ -163,7 +165,8 @@ function pocetakDan() {
     i.ima_zapis ? null : el('p', { class: 'napomena' }, `За овај дан у дневнику нема записа. Ово је последњи запис пре њега, од ${z.datum_tekst.replace(/\.$/, '')}.`),
     el('article', { class: 'zapis-dana', lang: 'sr-Cyrl', 'aria-label': `Запис од ${z.datum_tekst.replace(/\.$/, '')}` },
       el('p', { class: 'zapis-meta' }, `${z.datum_tekst.replace(/\.$/, '')} · по новом ${i.datum_greg_tekst.replace(/\.$/, '')} · ${strane}`),
-      pasusi.map((p) => el('p', {}, p)),
+      pasusi.map((p) => el('p', {}, obelezi(p, obelezeno))),
+      el('p', { class: 'zapis-pomoc' }, 'Подвучене речи и имена: кликните за кратко објашњење.'),
       z.fusnote && z.fusnote.length ? el('div', { class: 'fioka-fusnote' },
         el('h3', {}, 'Напомене приређивача'),
         el('ul', {}, z.fusnote.map((f) => el('li', {}, f)))) : null),
@@ -297,7 +300,7 @@ async function izaberiDan(iso) {
   stanje.danInfo = null;
   if (iso) {
     try {
-      stanje.danInfo = await uzmi(`/api/dan/${iso}`);
+      [stanje.danInfo] = await Promise.all([uzmi(`/api/dan/${iso}`), ucitajRecnik()]);
     } catch (e) {
       stanje.datum = null;
       objavi(e.message);
