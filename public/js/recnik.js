@@ -38,6 +38,32 @@ export function ucitajRecnik() {
 
 const nadji = (rec) => recnik && (recnik.get(rec) || recnik.get('~' + rec.toLowerCase()));
 
+// Isto ime nosi i neko drugi: „Николе Пашића“, „Св. Никола“, „краљ Никола“, „Наде Трифуновић“,
+// „малог Драгана“, „Лаза Надин“. Takvo pojavljivanje se ne obeležava kao član porodice.
+const TITULE = new Set(['св', 'свети', 'светог', 'светом', 'светога', 'краљ', 'краља', 'краљу', 'краљем', 'цар', 'цара', 'кнез', 'кнеза',
+  'принц', 'г', 'гђа', 'гђе', 'гђи', 'гђу', 'госп', 'господин', 'господина', 'госпођа', 'госпође', 'чика', 'ујка', 'тетка', 'бата',
+  'поп', 'попа', 'доктор', 'др', 'мали', 'малог', 'малом', 'мала', 'мале', 'малу', 'новинар', 'економ', 'пуковник', 'мајор', 'капетан']);
+const PORODICNO_PREZIME = /^(бајалов|аранђелов)/i;
+const jeClan = (rec) => recnik && recnik.get(rec)?.vrsta === 'osoba';
+
+function nekoDrugi(tekst, od, doo) {
+  const ispred = tekst.slice(0, od).match(/(\p{L}+)(\.?)\s*$/u);
+  if (ispred) {
+    const r = ispred[1];
+    if (TITULE.has(r.toLowerCase())) return true;
+    // tuđe ime ili prisvojni pridev velikim slovom neposredno ispred („Лаза Надин“, „Љупчетова мама“),
+    // osim kad je ispred kraj rečenice ili drugi član porodice
+    if (!ispred[2] && /^\p{Lu}/u.test(r) && !jeClan(r) && !PORODICNO_PREZIME.test(r) && tekst.slice(0, od).trim().length > r.length) {
+      const preIspred = tekst.slice(0, od - ispred[0].length).trimEnd();
+      if (preIspred && !/[.!?…:„“"]$/.test(preIspred)) return true;
+    }
+  }
+  // prezime iza imena koje nije porodično („Николе Пашића“, „Наде Трифуновић“)
+  const iza = tekst.slice(doo).match(/^\s+(\p{Lu}\p{L}*)/u);
+  if (iza && !PORODICNO_PREZIME.test(iza[1]) && !jeClan(iza[1])) return true;
+  return false;
+}
+
 /**
  * Tekst kao niz čvorova, sa dugmićima za pojmove. `vec` je skup već obeleženih pojmova u tom zapisu.
  * @param {string} tekst
@@ -50,6 +76,7 @@ export function obelezi(tekst, vec) {
   for (const m of tekst.matchAll(RE_REC)) {
     const s = nadji(m[0]);
     if (!s || vec.has(s.kljuc)) continue;
+    if (s.vrsta === 'osoba' && nekoDrugi(tekst, m.index, m.index + m[0].length)) continue;
     vec.add(s.kljuc);
     delovi.push(tekst.slice(poz, m.index), dugme(m[0], s));
     poz = m.index + m[0].length;
