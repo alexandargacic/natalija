@@ -52,6 +52,20 @@ export async function propustiTok(tok, posalji) {
 const PRAG_POUZDANOSTI = 4.5;
 const pouzdan = (o) => Boolean(o) && (o.provereno
   || ((o.pouzdanost || 0) >= PRAG_POUZDANOSTI && o.trazeno > 0 && o.pogodjeno >= Math.min(2, o.trazeno)));
+
+/**
+ * Odlomci koji idu pravom modelu: samo pouzdani (ručno provereni ili jako poklapanje),
+ * dopunjeni do najmanje `min` najbolje rangiranih. Kad pretraga nema jak pogodak (provokacija,
+ * pitanje o čemu dnevnik ćuti), model dobija samo `min` odlomaka umesto šest — manje troška
+ * i manje iskušenja da „nešto iskoristi“. Redosled iz pretrage se čuva.
+ */
+export function odlomciZaModel(odlomci, min = 3) {
+  const jakih = odlomci.filter(pouzdan).length;
+  if (jakih >= min) return odlomci.filter(pouzdan);
+  const dopuna = new Set(odlomci.filter((o) => !pouzdan(o)).slice(0, min - jakih));
+  return odlomci.filter((o) => pouzdan(o) || dopuna.has(o));
+}
+
 const citatIz = (o) => (o.isecak || o.tekst).replace(/[„“”"]/g, '’').trim();
 
 const SRODSTVO = {

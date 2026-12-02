@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { trazi, zapisi, zapisPoId, odlomci as sviOdlomci, teme, predlozi as sviPredlozi, prozorOko, normPitanje, recenice } from './search.js';
 import { sastaviPrompt, formatDatum, gradja, PRVI_DAN, POSLEDNJI_DAN } from './prompt.js';
-import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniProvajder, GreskaLLM } from './llm.js';
+import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniProvajder, GreskaLLM, odlomciZaModel } from './llm.js';
 import { pitanjaZaZapis, odlomakZaPitanje } from './dan_pitanja.js';
 import { latUCir, cirULat, pismo, imaLatinicu, jeEngleski } from './translit.js';
 
@@ -250,10 +250,12 @@ app.post('/api/chat', ogranici, async (req, res) => {
         ...nadjeni.odlomci.filter((o) => o.id !== zaDan.odlomak.id),
       ].slice(0, Math.max(6, nadjeni.odlomci.length));
     }
-    const { system, messages, horizont } = sastaviPrompt({
-      rezim, pitanje, upitCir: nadjeni.upitCir, odlomci: nadjeni.odlomci, dan, tema, istorija, zapisPoId, zapisi, zapisDana,
-    });
     const gotov = nadjiGotov(t, pitanje, rezim, nadjeni.upitCir);
+    // pravi model dobija samo pouzdane odlomke (najmanje 3); mock i gotovi odgovori rade nad svima
+    const odlomciModela = gotov || provajder === 'mock' ? nadjeni.odlomci : odlomciZaModel(nadjeni.odlomci);
+    const { system, messages, horizont } = sastaviPrompt({
+      rezim, pitanje, upitCir: nadjeni.upitCir, odlomci: odlomciModela, dan, tema, istorija, zapisPoId, zapisi, zapisDana,
+    });
     posalji('meta', { rezim, provajder: gotov ? 'gotov' : provajder, horizont, horizont_tekst: formatDatum(horizont), teme: nadjeni.teme });
 
     let tekst;
@@ -272,12 +274,12 @@ app.post('/api/chat', ogranici, async (req, res) => {
       }
     } else {
       const tok = generisi(provajder, {
-        system, messages, rezim, pitanje, upitCir: nadjeni.upitCir, gradja, odlomci: nadjeni.odlomci, zapisPoId, dan, signal: prekid.signal,
+        system, messages, rezim, pitanje, upitCir: nadjeni.upitCir, gradja, odlomci: odlomciModela, zapisPoId, dan, signal: prekid.signal,
       });
       const sirovo = await propustiTok(tok, (deo) => posalji('token', { t: deo }));
       const izdvojeno = izdvojIzvore(sirovo);
       tekst = izdvojeno.tekst;
-      const dozvoljeni = [...new Set(nadjeni.odlomci.map((o) => o.entry_id))];
+      const dozvoljeni = [...new Set(odlomciModela.map((o) => o.entry_id))];
       izabrani = izdvojeno.ids === null ? dozvoljeni.slice(0, 3) : izdvojeno.ids.filter((id) => dozvoljeni.includes(id));
       odgovorCir = imaLatinicu(tekst) && !jeEngleski(pitanje) ? latUCir(tekst) : tekst;
     }
