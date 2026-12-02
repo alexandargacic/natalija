@@ -120,6 +120,24 @@ LLM_EFFORT=low
 
 Posle izmene `.env` restartujte server. Provera stanja: <http://localhost:3100/health>.
 
+## Zaštita od izmišljanja (automatska provera)
+
+Kad je uključen pravi model, njegov odgovor **ne ide posetiocu dok ga ne proveri program** (`server/provera.js`). Proverava se, prema odlomcima koje je model dobio:
+
+- svaki **citat** pod navodnicima mora doslovno da stoji u dnevniku;
+- svaki **broj**, a iznos sa jedinicom („8 круна“, „10 кила“) mora da stoji uz istu stvar;
+- svaki **datum** mora da odgovara zapisu ili datumu iz teksta;
+- nijedna **godina posle** vremenskog horizonta (19. oktobar 1918, ili izabrani dan);
+- svako **ime** mora da postoji u odlomcima.
+
+Ako odgovor ne prođe, model dobija opis greške i piše ponovo (jednom). Ako ni tada ne prođe, posetilac umesto odgovora dobija odlomak iz dnevnika, uz oznaku „одломак из дневника“. Provereni odgovor nosi oznaku „проверено у дневнику“. Svaka provera se beleži u `data/provera.jsonl` (šta je odbijeno i zašto) — korisno za doradu uputstva.
+
+Ograničenje: program ne može da proveri prepričavanje osećanja i zaključke („bila sam ljuta“); to drže uputstvo i, kao sledeći korak, drugi model kao kontrolor.
+
+Podešavanje u `.env`: `PROVERA=off` isključuje proveru (ne preporučuje se), `PROVERA_POKUSAJA=2` je broj pokušaja modela.
+
+Testovi provere: `npm test` (32 odgovora napisana strogo iz odlomaka moraju proći, 15 namerno pokvarenih — izmišljen citat, cena, datum, ime, znanje posle horizonta… — mora pasti).
+
 ## Režimi
 
 - **Разговор** — Natalija se seća cele okupacije (horizont: 19. oktobar 1918. po starom kalendaru).

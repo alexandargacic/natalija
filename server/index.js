@@ -12,6 +12,7 @@ import { pitanjaZaZapis } from './dan_pitanja.js';
 import { latUCir, cirULat, pismo, imaLatinicu, jeEngleski } from './translit.js';
 import { poveziPregled } from './pregled.js';
 import { pripremiUlaz, zapisZaDan } from './ulaz.js';
+import { proveriOdgovorModela, odgovoriProvereno } from './provera.js';
 import { poveziPretragu } from './pretraga.js';
 
 const KOREN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +32,21 @@ function nadjiGotov(telo, pitanje, rezim, upitCir) {
   const g = GOTOVI.get(normPitanje(upitCir));
   if (!g) return null;
   return (g.rezim === 'kustos') === (rezim === 'kustos') ? g : null;
+}
+
+async function skupi(tok) {
+  let s = '';
+  for await (const deo of tok) s += deo;
+  return s;
+}
+
+/** Dnevnik provera (data/provera.jsonl): svako pitanje pravom modelu, ishod i odbijene tvrdnje — za pregled. */
+function zapisiProveru(zapis) {
+  try {
+    fs.appendFileSync(path.join(DATA, 'provera.jsonl'), JSON.stringify({ vreme: new Date().toISOString(), ...zapis }) + '\n', 'utf8');
+  } catch (e) {
+    console.error('Dnevnik provera nije upisan:', e.message);
+  }
 }
 
 /** Gotov odgovor se šalje reč po reč, kao i odgovor modela (isti prikaz u interfejsu). */
@@ -270,10 +286,26 @@ app.post('/api/chat', ogranici, async (req, res) => {
         if (fraza && !fraze.has(id)) fraze.set(id, fraza);
       }
     } else {
-      const tok = generisi(provajder, {
-        system, messages, rezim, pitanje, upitCir: nadjeni.upitCir, gradja, odlomci: odlomciModela, zapisPoId, dan, signal: prekid.signal,
-      });
-      const sirovo = await propustiTok(tok, (deo) => posalji('token', { t: deo }));
+      const ulazModela = { system, messages, rezim, pitanje, upitCir: nadjeni.upitCir, gradja, odlomci: odlomciModela, zapisPoId, dan, signal: prekid.signal };
+      let sirovo;
+      if (provajder === 'mock' || process.env.PROVERA === 'off') {
+        sirovo = await propustiTok(generisi(provajder, ulazModela), (deo) => posalji('token', { t: deo }));
+      } else {
+        // pravi model: odgovor se prikazuje tek kad prođe automatsku proveru (citati, brojevi, datumi, imena)
+        const uputstvo = system.map((b) => b.text).join('\n\n');
+        const rez = await odgovoriProvereno({
+          pokreni: (dodatno) => generisi(provajder, { ...ulazModela, messages: [...messages, ...dodatno] }),
+          proveri: (odg) => proveriOdgovorModela({ tekst: odg, pitanje, odlomci: odlomciModela, zapisPoId, rezim, dan, uputstvo, horizont }),
+          izdvoj: izdvojIzvore,
+          maksPokusaja: Number(process.env.PROVERA_POKUSAJA) || 2,
+        });
+        const status = rez.ok ? (rez.pokusaji.length > 1 ? 'ispravljeno' : 'ok') : 'zamenjeno';
+        zapisiProveru({ pitanje, rezim, dan, provajder, status, pokusaji: rez.pokusaji });
+        // ni posle ponovnog pokušaja nije prošao: pošten odgovor iz odlomka (bez modela), uz napomenu
+        sirovo = rez.ok ? rez.sirovo : (await skupi(generisi('mock', ulazModela))).replace(/ \(пробни режим, без модела\)/g, '');
+        posalji('provera', { status });
+        await propustiTok(tokReci(sirovo), (deo) => posalji('token', { t: deo }));
+      }
       const izdvojeno = izdvojIzvore(sirovo);
       tekst = izdvojeno.tekst;
       const dozvoljeni = [...new Set(odlomciModela.map((o) => o.entry_id))];

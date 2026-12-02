@@ -184,6 +184,11 @@ export async function pitaj(pitanje) {
         // gotov odgovor (unapred napisan za ponuđeno pitanje) je jasno označen
         if (d.provajder === 'gotov') glava.append(el('span', { class: 'oznaka-gotov', title: 'Овај одговор је унапред написан на основу проверених записа из дневника' }, 'припремљен одговор'));
       },
+      // odgovor pravog modela je prošao automatsku proveru (ili je zamenjen odlomkom iz dnevnika)
+      provera: (d) => {
+        if (d.status === 'zamenjeno') glava.append(el('span', { class: 'oznaka-gotov', title: 'Одговор модела није прошао проверу, па се уместо њега приказује одломак из дневника' }, 'одломак из дневника'));
+        else glava.append(el('span', { class: 'oznaka-gotov oznaka-provereno', title: 'Сви наводи, бројеви, датуми и имена у одговору аутоматски су проверени у записима из дневника' }, 'проверено у дневнику'));
+      },
       token: (d) => dodaj(d.t),
       izvori: (d) => { izvori = d.izvori; },
       kraj: (d) => { gotovo = true; zavrsi(d); },

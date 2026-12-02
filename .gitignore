@@ -3,6 +3,7 @@ node_modules/
 izvor/
 data/test_rezultati/
 data/feedback.jsonl
+data/provera.jsonl
 data/_pages.jsonl
 __pycache__/
 *.pyc

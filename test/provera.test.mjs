@@ -72,3 +72,32 @@ test('pošteno „o tome nisam pisala“ prolazi', () => {
     assert.equal(r.ok, true, r.greske.map((g) => g.poruka).join('\n'));
   }
 });
+
+// tok ponovnih pokušaja: lažni model koji prvo izmisli, pa se ispravi (ili ne)
+import { odgovoriProvereno } from '../server/provera.js';
+import { izdvojIzvore } from '../server/llm.js';
+
+async function* kaoTok(tekst) { yield tekst; }
+
+test('ponovni pokušaj: prvi odgovor odbijen, drugi prihvaćen', async () => {
+  const dobar = odgovor('A5');
+  const los = dobar.replace('маст 8 круна', 'маст 9 круна');
+  const poruke = [];
+  const r = await odgovoriProvereno({
+    pokreni: (dodatno) => { poruke.push(dodatno); return kaoTok(`${poruke.length === 1 ? los : dobar}\n[[ИЗВОРИ: 1916-02-03]]`); },
+    proveri: (t) => proveri('A5', t),
+    izdvoj: izdvojIzvore,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.pokusaji.length, 2);
+  // drugi poziv modelu nosi njegov odbijeni odgovor i opis greške
+  assert.equal(poruke[1].length, 2);
+  assert.match(poruke[1][1].content, /9 круна.*маст/);
+});
+
+test('ponovni pokušaj: oba odbijena → ok=false (server tada prikazuje odlomak iz dnevnika)', async () => {
+  const los = odgovor('A1').replace('метнусмо пелену Надину', 'метнусмо пелену Анђину');
+  const r = await odgovoriProvereno({ pokreni: () => kaoTok(los), proveri: (t) => proveri('A1', t), izdvoj: izdvojIzvore });
+  assert.equal(r.ok, false);
+  assert.equal(r.pokusaji.length, 2);
+});

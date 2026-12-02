@@ -206,3 +206,25 @@ export function porukaZaPonovo(greske) {
     'Napiši odgovor ponovo, samo iz ODLOMAKA: citate prepiši doslovno, ne navodi brojeve, datume ni imena kojih u odlomcima nema, i ne računaj sam (godine, iznose). Ako odlomci ne odgovaraju na pitanje, reci da o tome nisi pisala. Na kraju ponovo red [[ИЗВОРИ: …]].',
   ].join('\n');
 }
+
+/**
+ * Model → provera → (najviše jedan ponovni pokušaj sa opisom greške). Posetilac ne vidi ništa dok
+ * odgovor ne prođe proveru.
+ * @param {{pokreni: (dodatno: object[]) => AsyncIterable<string>, proveri: (tekst: string) => object,
+ *          izdvoj: (sirovo: string) => {tekst: string}, maksPokusaja?: number}} p
+ * @returns {Promise<{ok: boolean, sirovo?: string, pokusaji: {tekst: string, greske: object[]}[]}>}
+ */
+export async function odgovoriProvereno({ pokreni, proveri, izdvoj, maksPokusaja = 2 }) {
+  let dodatno = [];
+  const pokusaji = [];
+  for (let i = 0; i < maksPokusaja; i++) {
+    let sirovo = '';
+    for await (const deo of pokreni(dodatno)) sirovo += deo;
+    const { tekst } = izdvoj(sirovo);
+    const r = proveri(tekst);
+    pokusaji.push({ tekst, greske: r.greske });
+    if (r.ok) return { ok: true, sirovo, pokusaji };
+    dodatno = [...dodatno, { role: 'assistant', content: sirovo }, { role: 'user', content: porukaZaPonovo(r.greske) }];
+  }
+  return { ok: false, pokusaji };
+}
