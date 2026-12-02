@@ -7,7 +7,8 @@ import { napraviOsu, osveziOsu, zatvoriMesec } from './osa.js';
 import { otvoriZapis } from './izvori.js';
 import { pitaj, prikaziNit, nitJePrazna } from './razgovor.js';
 import { ikona } from './ikone.js';
-import { ucitajRecnik, obelezi } from './recnik.js';
+import { ucitajRecnik } from './recnik.js';
+import { sekcijaPretrage, sekcijaDanasnji, oznaciTrazeno } from './pretraga.js';
 
 const koren = document.documentElement;
 const polje = $('#polje');
@@ -73,6 +74,7 @@ function pocetakRazgovor() {
     el('h3', {}, 'Питајте, на пример'),
     karticePitanja(pocetnaPitanja),
     el('button', { type: 'button', class: 'dugme-glavno', onclick: () => postaviRezim('dan') }, 'Изабери дан из дневника'),
+    sekcijaDanasnji(),
   ];
 }
 
@@ -140,10 +142,12 @@ function pocetakDanIzbor() {
     el('div', { class: 'izbor-dana' }, dan, mesec, godina,
       el('button', { type: 'button', class: 'dugme-glavno', onclick: otvori }, 'Отвори дан')),
     poruka,
+    ...sekcijaPretrage(),
     el('h3', {}, 'Или почните од једног од ових дана'),
     el('div', { class: 'brzi-dani' }, BRZI_DANI.map(([iso, opis]) =>
       el('button', { type: 'button', class: 'kartica-pitanje', onclick: () => izaberiDan(iso) }, formatDatum(iso), el('small', {}, opis)))),
     el('p', { class: 'napomena' }, 'Дан можете изабрати и на временској оси: кликните на месец, па на дан.'),
+    sekcijaDanasnji(),
   ];
 }
 
@@ -165,7 +169,7 @@ function pocetakDan() {
     i.ima_zapis ? null : el('p', { class: 'napomena' }, `За овај дан у дневнику нема записа. Ово је последњи запис пре њега, од ${z.datum_tekst.replace(/\.$/, '')}.`),
     el('article', { class: 'zapis-dana', lang: 'sr-Cyrl', 'aria-label': `Запис од ${z.datum_tekst.replace(/\.$/, '')}` },
       el('p', { class: 'zapis-meta' }, `${z.datum_tekst.replace(/\.$/, '')} · по новом ${i.datum_greg_tekst.replace(/\.$/, '')} · ${strane}`),
-      pasusi.map((p) => el('p', {}, obelezi(p, obelezeno))),
+      pasusi.map((p) => el('p', {}, oznaciTrazeno(p, stanje.trazeno, obelezeno))),
       el('p', { class: 'zapis-pomoc' }, 'Подвучене речи и имена: кликните за кратко објашњење.'),
       z.fusnote && z.fusnote.length ? el('div', { class: 'fioka-fusnote' },
         el('h3', {}, 'Напомене приређивача'),
@@ -184,7 +188,7 @@ function osveziPocetak() {
       : stanje.rezim === 'dan' ? pocetakDan()
         : stanje.rezim === 'teme' ? pocetakTeme() : pocetakRazgovor();
   }
-  const kljuc = sadrzaj ? `${stanje.rezim}|${stanje.datum}|${nitJePrazna()}|${stanje.biraTemu}|${stanje.teme.length}|${pocetnaPitanja.length}` : '';
+  const kljuc = sadrzaj ? `${stanje.rezim}|${stanje.datum}|${stanje.trazeno}|${nitJePrazna()}|${stanje.biraTemu}|${stanje.teme.length}|${pocetnaPitanja.length}` : '';
   if (p.dataset.kljuc !== kljuc || !sadrzaj) {
     p.dataset.kljuc = kljuc;
     p.textContent = '';
@@ -216,7 +220,7 @@ function osveziTrakuDana() {
     el('button', { type: 'button', class: 'dugme-tiho', 'aria-label': 'Претходни дан', disabled: stanje.datum <= PRVI_DAN, onclick: () => izaberiDan(pomeriDan(stanje.datum, -1)) }, '‹'),
     el('button', { type: 'button', class: 'dugme-tiho', 'aria-label': 'Следећи дан', disabled: stanje.datum >= POSLEDNJI_DAN, onclick: () => izaberiDan(pomeriDan(stanje.datum, 1)) }, '›'),
     el('button', { type: 'button', class: 'dugme-tiho', onclick: () => otvoriZapis(i.zapis.id) }, 'Цео запис'),
-    el('button', { type: 'button', class: 'dugme-tiho', onclick: () => izaberiDan(null) }, 'Други дан'),
+    el('button', { type: 'button', class: 'dugme-tiho', onclick: () => izaberiDan(null) }, stanje.trazeno ? '← Резултати претраге' : 'Други дан'),
   );
   if (!i.ima_zapis) t.append(el('span', { class: 'dan-napomena' }, `За овај дан нема записа — последњи је од ${i.zapis.datum_tekst}`));
 }
@@ -292,11 +296,12 @@ function postaviRezim(rezim) {
   $('#tok').scrollTop = nitJePrazna() ? 0 : $('#tok').scrollHeight;
 }
 
-async function izaberiDan(iso) {
+async function izaberiDan(iso, reci = null) {
   if (stanje.zauzeto) return;
   stanje.rezim = 'dan';
   stanje.biraTemu = false;
   stanje.datum = iso;
+  stanje.trazeno = iso && reci && reci.length ? reci : null;
   stanje.danInfo = null;
   if (iso) {
     try {
@@ -314,6 +319,9 @@ async function izaberiDan(iso) {
   osveziCipove();
   // novi dan: čitanje počinje od vrha zapisa (i kad razgovor o njemu već postoji)
   $('#tok').scrollTop = iso ? 0 : nitJePrazna() ? 0 : $('#tok').scrollHeight;
+  // posle pretrage: prvo pojavljivanje tražene reči na sredinu ekrana
+  const prvi = stanje.trazeno && $('#pocetak mark.trazeno');
+  if (prvi) prvi.scrollIntoView({ block: 'center' });
   if (iso && stanje.danInfo) objavi(`Изабран дан: ${stanje.danInfo.datum_tekst}`);
 }
 
@@ -370,7 +378,7 @@ na('nit-promenjena', () => { osveziPocetak(); });
 na('odgovor-gotov', ({ predlozi, rezim }) => {
   postaviCipove(rezim === 'kustos' ? nasumicna(pitanjaKustos || PITANJA_KUSTOS, 3) : rezim === 'dan' ? [] : predlozi);
 });
-na('izaberi-dan', (iso) => izaberiDan(iso));
+na('izaberi-dan', (d) => (typeof d === 'string' ? izaberiDan(d) : izaberiDan(d.iso, d.reci)));
 
 // ---------- pokretanje ----------
 

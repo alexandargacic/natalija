@@ -123,7 +123,8 @@ Posle izmene `.env` restartujte server. Provera stanja: <http://localhost:3100/h
 ## Režimi
 
 - **Разговор** — Natalija se seća cele okupacije (horizont: 19. oktobar 1918. po starom kalendaru).
-- **Један дан** — izaberite dan na vremenskoj osi ili u kalendaru; Natalija zna samo ono što je zapisala do tog dana.
+- **Један дан** — izaberite dan na vremenskoj osi ili u kalendaru; Natalija zna samo ono što je zapisala do tog dana. Ceo zapis dana se prikazuje odmah; podvučene reči (pojmovnik) i imena (porodica) objašnjavaju se klikom. Na istom ekranu je i **pretraga celog dnevnika** (reč ili više reči, može i latinicom; za današnje reči predlaže Natalijine, npr. „хлеб“ → „лебац“) — klik na pogodak otvara taj dan sa označenim rečima.
+- **На данашњи дан** — na početnom ekranu i na ekranu izbora dana: zapisi pisani na današnji datum po novom kalendaru, 1915–1918.
 - **Теме** — deset tema (hrana i cene, ogrev, deca, pisma…); pretraga se sužava na izabranu temu.
 - **Архивиста** — odgovara izvan uloge: ko je ko, značenje reči, istorijski kontekst, granice izvora.
 

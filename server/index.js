@@ -11,6 +11,7 @@ import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniP
 import { pitanjaZaZapis, odlomakZaPitanje } from './dan_pitanja.js';
 import { latUCir, cirULat, pismo, imaLatinicu, jeEngleski } from './translit.js';
 import { poveziPregled } from './pregled.js';
+import { poveziPretragu } from './pretraga.js';
 
 const KOREN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(KOREN, 'data');
@@ -351,6 +352,9 @@ app.post('/api/test-rezultati', (req, res) => {
   fs.writeFileSync(path.join(dir, ime), JSON.stringify(req.body, null, 1), 'utf8');
   res.json({ ok: true, fajl: `data/test_rezultati/${ime}` });
 });
+
+// ---------- pretraga dnevnika i „На данашњи дан“ ----------
+poveziPretragu(app, { zapisi, formatDatum, DATA });
 
 // ---------- pregled pripremljenih odgovora (/pregled) ----------
 poveziPregled(app, { predlozi: sviPredlozi, zapisPoId, DATA, temaPoId });

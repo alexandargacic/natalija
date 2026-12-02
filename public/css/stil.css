@@ -246,6 +246,36 @@ ol, ul { list-style: none; }
 .brzi-dani { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); margin-bottom: 8px; }
 .brzi-dani .kartica-pitanje small { display: block; font-family: var(--sans); font-size: 12px; color: var(--sek); margin-top: 2px; }
 
+/* pretraga dnevnika */
+.pretraga { display: flex; gap: 8px; margin-bottom: 6px; }
+.pretraga input {
+  flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--linija-jaca); border-radius: 999px; background: var(--povrs); font-size: 15px;
+}
+.pretraga input:focus-visible { outline: 2px solid var(--akc); outline-offset: 1px; }
+.pretraga-pomoc { font-size: 12.5px; color: var(--sek); margin-bottom: 12px; }
+.pretraga-skor { font-size: 13.5px; font-weight: 600; margin-bottom: 8px; }
+.pretraga-takodje { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--sek); margin-bottom: 10px; }
+.rezultati-pretrage { margin-bottom: 24px; }
+.pogoci { list-style: none; display: grid; gap: 8px; max-height: 460px; overflow: auto; padding-right: 4px; }
+.pogodak {
+  display: block; width: 100%; text-align: left; padding: 11px 14px; border: 1px solid var(--linija); border-radius: 8px; background: var(--povrs);
+  transition: border-color .15s, box-shadow .15s;
+}
+.pogodak:hover { border-color: var(--akc); box-shadow: var(--senka); }
+.pogodak-glava { display: block; font-size: 13px; color: var(--sek); margin-bottom: 4px; }
+.pogodak-glava strong { color: var(--mastilo); font-weight: 600; }
+.pogodak-isecak { font-family: var(--serif); font-size: 15px; line-height: 1.5; }
+.pogodak mark, .zapis-dana mark.trazeno { background: color-mix(in srgb, #E2B53E 40%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+/* na današnji dan */
+.danasnji { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--linija); }
+.danasnji-uvod { font-size: 13.5px; color: var(--sek); margin-bottom: 12px; max-width: 70ch; }
+.danasnji-lista { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); }
+.kartica-danasnji { display: flex; flex-direction: column; gap: 4px; }
+.danasnji-godina { font-family: var(--sans); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--akc); }
+.kartica-danasnji strong { font-weight: 600; font-size: 15px; }
+.kartica-danasnji small { font-family: var(--serif); font-size: 13.5px; line-height: 1.45; color: var(--sek); }
+
 /* teme */
 .mreza-tema { display: grid; grid-template-columns: repeat(auto-fill, minmax(206px, 1fr)); gap: 12px; }
 .kartica-tema {

@@ -3,6 +3,7 @@
 export const stanje = {
   rezim: 'razgovor', // razgovor | dan | teme | kustos
   datum: null,       // izabrani dan (ISO, stari kalendar) u režimu „Један дан“
+  trazeno: null,     // reči iz pretrage koje se ističu u zapisu izabranog dana
   danInfo: null,     // odgovor /api/dan/:datum
   tema: null,        // izabrana tema {id, naziv, …}
   biraTemu: false,   // prikazana mreža tema preko razgovora
