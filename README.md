@@ -72,8 +72,13 @@ Nalaze se u `data/predlozi.json`, uz svako pitanje:
 | `izvori` | id-jevi zapisa koji se prikazuju kao kartice izvora |
 | `zapisi` | provereni zapisi i fraze (vidi „Provereni zapisi“) |
 | `pregledano` | `false` dok tekst ne pregleda Arhiv |
+| `napomena_pregleda` | (neobavezno) beleška onoga ko je pregledao |
 
-Tekstovi su **nacrt** napisan na osnovu proverenih zapisa i treba da ih pregleda Arhiv pre javnog prikazivanja. Posle svake izmene pokrenite proveru:
+Tekstovi su **nacrt** napisan na osnovu proverenih zapisa i treba da ih pregleda Arhiv pre javnog prikazivanja.
+
+**Najlakše je preko stranice <http://localhost:3100/pregled>**: levo je lista svih pripremljenih odgovora (filter: nepregledani, pregledani, sa greškom), desno tekst koji može da se ispravlja, provera navoda dok se kuca i ceo tekst navedenih zapisa sa označenim mestima. Dugme „Сачувај“ (ili Ctrl+S) upisuje izmenu u `data/predlozi.json` i ona važi odmah, bez restarta. Odgovor sa neispravnim navodom može da se sačuva, ali ne i da se označi kao pregledan. Izmene su dozvoljene samo na računaru na kome radi server.
+
+Ako `predlozi.json` menjate ručno, posle svake izmene pokrenite proveru:
 
 ```bash
 npm run gotovi

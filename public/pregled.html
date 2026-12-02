@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="sr-Cyrl" data-tema="svetla">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Преглед припремљених одговора · Наталија Аранђеловић · Дневник 1915–1918</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/img/znak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fontovi.css">
+  <link rel="stylesheet" href="/css/stil.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('natalija-tema');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'tamna' : 'svetla';
+        document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    body { overflow: auto; display: block; height: auto; }
+    .pregled { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
+    .pregled > header h1 { font-family: var(--serif); font-size: 26px; margin-bottom: 4px; }
+    .pregled > header p { color: var(--sek); max-width: 80ch; line-height: 1.5; margin-bottom: 6px; }
+    .alat { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+      padding: 12px 0; background: var(--papir); border-bottom: 1px solid var(--linija); margin: 10px 0 18px; }
+    .filter { display: flex; gap: 4px; flex-wrap: wrap; }
+    .filter button { padding: 6px 12px; border: 1px solid var(--linija-jaca); border-radius: 999px; background: var(--povrs); font-size: 13px; cursor: pointer; }
+    .filter button[aria-pressed="true"] { background: var(--akc); color: var(--na-akcentu); border-color: var(--akc); }
+    .skor { margin-left: auto; font-size: 13px; color: var(--sek); font-variant-numeric: tabular-nums; }
+    .skor progress { vertical-align: middle; width: 140px; margin-left: 8px; accent-color: var(--akc); }
+    .raspored { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 22px; align-items: start; }
+    .lista { list-style: none; border: 1px solid var(--linija); border-radius: 8px; background: var(--povrs); max-height: calc(100vh - 140px); overflow: auto; position: sticky; top: 70px; }
+    .lista button { display: grid; grid-template-columns: 14px 1fr; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--linija); background: none; font-size: 13.5px; line-height: 1.35; cursor: pointer; color: inherit; }
+    .lista button:hover { background: var(--akc-blago); }
+    .lista button[aria-current="true"] { background: var(--akc-blago); box-shadow: inset 3px 0 0 var(--akc); }
+    .lista small { display: block; color: var(--sek); font-size: 11.5px; margin-top: 2px; }
+    .tacka { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; border: 1.5px solid var(--linija-jaca); }
+    .tacka.ok { background: #4E7A4B; border-color: #4E7A4B; }
+    .tacka.greska { background: var(--visnja); border-color: var(--visnja); }
+    .urednik { border: 1px solid var(--linija); border-radius: 8px; background: var(--povrs); padding: 20px 22px; }
+    .urednik h2 { font-family: var(--serif); font-size: 21px; line-height: 1.3; margin-bottom: 4px; }
+    .oznake { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .oznake span { font-size: 11.5px; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linija-jaca); color: var(--sek); }
+    .oznake .kustos { border-color: var(--plava); color: var(--plava); }
+    .urednik label.naslov { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--sek); margin: 14px 0 6px; }
+    .urednik textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--linija-jaca); border-radius: 6px; background: var(--papir); color: inherit; resize: vertical; }
+    #odgovor { font-family: var(--serif); font-size: 17px; line-height: 1.6; min-height: 230px; }
+    #napomena { font-size: 14px; min-height: 60px; }
+    .provera { margin-top: 10px; font-size: 13.5px; line-height: 1.5; }
+    .provera li { list-style: none; padding-left: 22px; position: relative; margin: 2px 0; }
+    .provera li::before { position: absolute; left: 0; font-weight: 700; }
+    .provera li.ok::before { content: "✓"; color: #4E7A4B; }
+    .provera li.ne::before { content: "✗"; color: var(--visnja); }
+    .dugmad { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 16px; }
+    .dugmad label { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+    .dugmad input { width: 18px; height: 18px; accent-color: var(--akc); }
+    .stanje-cuvanja { font-size: 13px; color: var(--sek); }
+    .stanje-cuvanja.greska { color: var(--visnja); }
+    .izvori-pregled { margin-top: 26px; }
+    .izvori-pregled > h3 { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--sek); margin-bottom: 8px; }
+    .zapis-pregled { border-top: 1px solid var(--linija); padding: 14px 0; }
+    .zapis-pregled h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .zapis-pregled h4 small { font-weight: 400; color: var(--sek); margin-left: 6px; }
+    .zapis-pregled p { font-family: var(--serif); font-size: 15px; line-height: 1.6; margin-bottom: 8px; }
+    .zapis-pregled mark { background: color-mix(in srgb, #E2B53E 38%, transparent); color: inherit; border-radius: 2px; }
+    .zapis-pregled mark.fraza { background: color-mix(in srgb, var(--plava) 22%, transparent); }
+    .samo-citanje { padding: 10px 12px; border-radius: 6px; background: var(--akc-blago); font-size: 13.5px; margin-bottom: 12px; }
+    @media (max-width: 900px) { .raspored { grid-template-columns: 1fr; } .lista { position: static; max-height: 300px; } }
+  </style>
+</head>
+<body>
+  <main class="pregled">
+    <header>
+      <h1>Преглед припремљених одговора</h1>
+      <p>Ово су унапред написани одговори на понуђена питања — посетилац их добија док модел није укључен. Прочитајте сваки, исправите текст ако треба и означите га као прегледан. Сваки навод под „наводницима“ мора дословно да стоји у наведеним записима; то се проверава док куцате, а записи су приказани испод са означеним местима.</p>
+      <p><a href="/">← Назад на дневник</a></p>
+    </header>
+    <div class="alat">
+      <div class="filter" role="group" aria-label="Приказ">
+        <button type="button" data-filter="svi" aria-pressed="true">Сви</button>
+        <button type="button" data-filter="ne" aria-pressed="false">Непрегледани</button>
+        <button type="button" data-filter="da" aria-pressed="false">Прегледани</button>
+        <button type="button" data-filter="greska" aria-pressed="false">Са грешком</button>
+      </div>
+      <span class="skor" id="skor"></span>
+    </div>
+    <div class="raspored">
+      <nav aria-label="Одговори"><ol class="lista" id="lista"></ol></nav>
+      <section class="urednik" id="urednik" aria-live="polite"><p>Учитавам…</p></section>
+    </div>
+  </main>
+  <script type="module" src="/js/pregled.js"></script>
+</body>
+</html>
