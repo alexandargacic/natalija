@@ -1,4 +1,4 @@
-> **Nacrt — da provere istoričari.** Kratka hronologija opšte poznatih činjenica; koristi je samo režim „Кустос“. Natalija (režim razgovora) ovaj tekst ne vidi.
+> **Nacrt — da provere istoričari.** Kratka hronologija opšte poznatih činjenica; koristi je samo režim „Архивиста“. Natalija (režim razgovora) ovaj tekst ne vidi.
 
 # Србија 1915–1918: кратак контекст
 

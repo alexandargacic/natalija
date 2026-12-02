@@ -59,7 +59,7 @@ ili direktno `node server/index.js`. Isto važi za ostale komande (`npm.cmd inst
 
 Zatim otvorite <http://localhost:3100>. Aplikacija radi i **bez modela i bez API ključa**:
 
-- **Ponuđena pitanja** (kartice na početnom ekranu, teme, čipovi, Kustosova pitanja) imaju **gotove, unapred napisane odgovore** sa navodima iz dnevnika i izvorima. Uz takav odgovor stoji oznaka „припремљен одговор“.
+- **Ponuđena pitanja** (kartice na početnom ekranu, teme, čipovi, pitanja za Arhivistu) imaju **gotove, unapred napisane odgovore** sa navodima iz dnevnika i izvorima. Uz takav odgovor stoji oznaka „припремљен одговор“.
 - **Polje za slobodno postavljeno pitanje je sakriveno dok model nije uključen** — posetilac bira među ponuđenim pitanjima (čip „Друга питања“ nudi nova). Polje se samo pojavljuje kad se u `.env` podesi model. Ako ga želite i bez modela, stavite `SLOBODAN_UNOS=on`: tada slobodno pitanje dobija samo deo zapisa koji pretraga oceni kao najbliži, a kad pogodak nije siguran, odgovor to i kaže („Нисам сигурна да сам баш о томе писала…“).
 
 ### Gotovi odgovori
@@ -120,7 +120,7 @@ Posle izmene `.env` restartujte server. Provera stanja: <http://localhost:3100/h
 - **Разговор** — Natalija se seća cele okupacije (horizont: 19. oktobar 1918. po starom kalendaru).
 - **Један дан** — izaberite dan na vremenskoj osi ili u kalendaru; Natalija zna samo ono što je zapisala do tog dana.
 - **Теме** — deset tema (hrana i cene, ogrev, deca, pisma…); pretraga se sužava na izabranu temu.
-- **Кустос** — „Arhivista“ odgovara izvan uloge: ko je ko, značenje reči, istorijski kontekst, granice izvora.
+- **Архивиста** — odgovara izvan uloge: ko je ko, značenje reči, istorijski kontekst, granice izvora.
 
 Prekidač **Ћирилица / Latinica** menja pismo celog interfejsa; Natalija odgovara na pismu (i jeziku) na kome je postavljeno pitanje.
 
@@ -136,7 +136,7 @@ Prateća građa koja se lako dopunjuje ručno (posle izmene restartujte server):
 | Fajl | Sadržaj |
 |---|---|
 | `data/porodica.json` | članovi porodice, nadimci i padežni oblici |
-| `data/pojmovnik.json` | stare i strane reči sa značenjem (koristi Kustos) |
+| `data/pojmovnik.json` | stare i strane reči sa značenjem (koristi Arhivista) |
 | `data/kontekst.md` | kratka hronologija 1915–1918 — **nacrt, da provere istoričari** |
 | `data/teme.json` | teme, ključne reči i okidači u pitanjima |
 | `data/dogadjaji.json` | ključni događaji (npr. ulazak vojske u Ćupriju) → zapisi koji imaju prednost u pretrazi |
@@ -200,7 +200,7 @@ Ocene posetilaca (👍/👎) čuvaju se u `data/feedback.jsonl`. Server ne čuva
 ## Poznata ograničenja
 
 - Pretraga je leksička (MiniSearch): pitanja postavljena rečima kojih u dnevniku nema mogu promašiti najbolji zapis. Pomažu `data/dogadjaji.json` i okidači u `data/teme.json`.
-- `data/kontekst.md` je nacrt i treba da ga provere istoričari; koristi ga samo režim Kustos.
+- `data/kontekst.md` je nacrt i treba da ga provere istoričari; koristi ga samo režim Arhivista.
 - Provajder `anthropic` još nije isproban sa pravim ključem, a `ollama` nije testiran (nije bilo instalirane Ollame) — pre javnog prikazivanja pustite ceo set na `/test` sa pravim modelom.
 - Dnevnik je datiran po starom (julijanskom) kalendaru; novi datum = stari + 13 dana. Kod 41 višednevnog zapisa (npr. „23, 24, 25. октомбар“) zapis se vodi pod prvim danom.
 
