@@ -6,11 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { trazi, zapisi, zapisPoId, odlomci as sviOdlomci, teme, predlozi as sviPredlozi, prozorOko, normPitanje, recenice } from './search.js';
-import { sastaviPrompt, formatDatum, gradja, PRVI_DAN, POSLEDNJI_DAN } from './prompt.js';
-import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniProvajder, GreskaLLM, odlomciZaModel } from './llm.js';
-import { pitanjaZaZapis, odlomakZaPitanje } from './dan_pitanja.js';
+import { formatDatum, gradja, PRVI_DAN, POSLEDNJI_DAN } from './prompt.js';
+import { generisi, propustiTok, izdvojIzvore, dostupniProvajderi, podrazumevaniProvajder, GreskaLLM } from './llm.js';
+import { pitanjaZaZapis } from './dan_pitanja.js';
 import { latUCir, cirULat, pismo, imaLatinicu, jeEngleski } from './translit.js';
 import { poveziPregled } from './pregled.js';
+import { pripremiUlaz, zapisZaDan } from './ulaz.js';
 import { poveziPretragu } from './pretraga.js';
 
 const KOREN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,10 +75,6 @@ setInterval(() => {
 // ---------- pomoćne ----------
 const jeDatum = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
-function zapisZaDan(dan) {
-  return zapisi.findLast((z) => z.datum_jul === dan || (z.datum_do && z.datum_jul <= dan && z.datum_do >= dan))
-    || zapisi.findLast((z) => z.datum_jul <= dan) || zapisi[0];
-}
 
 /** Isečak (do 3 rečenice) za karticu izvora: oko citata iz odgovora, zatim oko proverene fraze, inače najbolji prozor iz pretrage. */
 function izvuciOdlomak(delovi, odgovorCir, fraza) {
@@ -250,24 +247,12 @@ app.post('/api/chat', ogranici, async (req, res) => {
   res.on('close', () => prekid.abort());
 
   try {
-    const pretraga = trazi(pitanje, { doDatuma: dan, dan, tema: rezim === 'teme' && tema ? tema.id : null });
-    // ako filter teme ne da ništa, probaj bez njega
-    const nadjeni = pretraga.odlomci.length || !tema ? pretraga : trazi(pitanje, { doDatuma: dan, dan });
-    const zapisDana = dan ? zapisZaDan(dan) : null;
-    // ponuđeno pitanje za dan: odlomak u kome zapis o tome govori ide prvi, sa isečkom oko tog mesta
-    const zaDan = zapisDana ? odlomakZaPitanje(nadjeni.upitCir || pitanje, zapisDana) : null;
-    if (zaDan) {
-      nadjeni.odlomci = [
-        { ...zaDan.odlomak, ocena: 999, isecak: zaDan.isecak, pouzdanost: 99, pogodjeno: 99, provereno: true },
-        ...nadjeni.odlomci.filter((o) => o.id !== zaDan.odlomak.id),
-      ].slice(0, Math.max(6, nadjeni.odlomci.length));
-    }
-    const gotov = nadjiGotov(t, pitanje, rezim, nadjeni.upitCir);
-    // pravi model dobija samo pouzdane odlomke (najmanje 3); mock i gotovi odgovori rade nad svima
-    const odlomciModela = gotov || provajder === 'mock' ? nadjeni.odlomci : odlomciZaModel(nadjeni.odlomci);
-    const { system, messages, horizont } = sastaviPrompt({
-      rezim, pitanje, upitCir: nadjeni.upitCir, odlomci: odlomciModela, dan, tema, istorija, zapisPoId, zapisi, zapisDana,
+    // pravi model dobija samo pouzdane odlomke (najmanje 3); mock radi nad svima
+    const { nadjeni, zapisDana, odlomciModela, system, messages, horizont } = pripremiUlaz({
+      pitanje, rezim, dan, tema, istorija, sviOdlomci: provajder === 'mock',
     });
+    // gotov odgovor ne koristi model ni odlomke iz uputstva; izvori mu dolaze iz predlozi.json
+    const gotov = nadjiGotov(t, pitanje, rezim, nadjeni.upitCir);
     posalji('meta', { rezim, provajder: gotov ? 'gotov' : provajder, horizont, horizont_tekst: formatDatum(horizont), teme: nadjeni.teme });
 
     let tekst;
