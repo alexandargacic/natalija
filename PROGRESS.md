@@ -33,7 +33,7 @@
 
 ## Faza 6 — Pravi model
 - [~] 6.1 Uključi anthropic provajder — PRESKOČENO: nema API ključa (kod je spreman, vidi belešku 6)
-- [ ] 6.2 Proba 10 pitanja, popravke prompta — ČEKA API ključ
+- [~] 6.2 Proba pitanja, popravke prompta — urađena proba BEZ API-ja (Claude u sesiji kao zamena za model, svih 32 test pitanja), uputstva dopunjena; prava proba sa API-jem i dalje čeka ključ
 
 ## Faza 7 — Stranica za testiranje
 - [x] 7.1 data/test_pitanja.json
@@ -105,11 +105,13 @@
 - MANJE ODLOMAKA ZA PRAVI MODEL. `odlomciZaModel()` u `server/llm.js`: model dobija samo pouzdane odlomke (ručno provereni ili jako poklapanje — isti prag kao mock, `PRAG_POUZDANOSTI`), dopunjene do najmanje 3 najbolje rangirana; redosled iz pretrage ostaje. Koristi se u `/api/chat` samo za pravog provajdera (mock i gotovi odgovori rade kao pre). Na 32 test pitanja: 187 → 151 odlomaka, ~19% manje teksta; provokacije i pitanja o čemu dnevnik ćuti (D1, E1, E3, F1, F3, H2…) dobijaju 3 umesto 6. Izvori (`[[ИЗВОРИ]]`) se prihvataju samo iz poslatih odlomaka. Provereno: mock (razgovor, dan, arhivista) vraća odgovor i izvore; anthropic sa lažnim ključem uredno vraća grešku 401 bez pada servera.
 - GODINA VENČANJA — NESLAGANJE. Reč priređivača (`data/predgovor.md`) i `porodica.json` kažu 1905, a dnevnik 3. jula 1917. beleži „Данас је тачно 11 година како смо се венчали“ → 1906. U `porodica.json` (opis autorke, koji Arhivista dobija) sada stoje oba podatka uz napomenu da treba proveriti; `predgovor.md` je tekst priređivača i nije menjan. Očekivanje za E2 u `test_pitanja.json` dopunjeno. Pitanje za istoričare.
 - ISPRAVKA OKIDAČA „ДНЕВНИК“ (`data/dogadjaji.json`). Ključni događaj `dnevnik` („zašto i kako piše dnevnik“) palio se na samu reč „дневник“, pa je svako pitanje koje je pominje (npr. „Шта значи реч „комора“ у дневнику?“, „Чији глас дневник не показује?“, „Зашто су датуми у дневнику другачији?“) dobijalo istih pet odlomaka o pisanju dnevnika na prvim mestima — naročito loše za Arhivistu. Sada traži i reč o pisanju/čuvanju/nameni (писал, водил, сакри, намен, поклон, коме…). „Зашто сте писали дневник?“ i dalje dobija iste odlomke; ceo test set (32) prolazi kroz mock bez greške.
+- DRUGA PROBA BEZ API-JA (svih 32 test pitanja, posle izmena). Ulaz modelu sastavljen kao u `/api/chat` (pretraga → `odlomciZaModel` → `sastaviPrompt`), odgovore pisao Claude u sesiji po uputstvima. Rezultat 32/32 bez izmišljanja i bez kršenja horizonta; pravilo o glasinama presudno u F3 (pretraga donosi glasinu „Србија постала републиком, Веснић председник“), A10, B3, D1; pravilo o pogrešnoj pretpostavci radi u E2 (1905 → dnevnik kaže 1906); Arhivista (G1–G4) razdvaja dnevnik / priređivače / kontekst i navodi neslaganje oko godine venčanja. Slabosti: filter ne štedi kad pretraga pogrešno misli da je pogodila (D3: reč „Београд“ → 6 „jakih“), u C2 izbacio koristan zapis 1915-12-31; odlomci iz okt. 1918. sadrže ogovaranja imenovanih osoba (vidi Sledeći korak 3a).
 
 ## Sledeći korak
 - Postavka sada radi bez API-ja za ponuđena pitanja (gotovi odgovori) — slobodna pitanja i dalje dobijaju samo najbliži odlomak (mock). Ostalo:
   1. **Pregled gotovih odgovora** u `data/predlozi.json` (Arhiv): ispraviti tekst po potrebi, staviti `pregledano: true`, pa `npm run gotovi` (provera navoda).
   2. Polje za slobodan unos je sakriveno dok nema modela (vraća se samo kad se podesi provajder, ili sa `SLOBODAN_UNOS=on`).
-  3. **Faza 6 (čeka API ključ):** `.env` (`LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `LLM_MODEL`), `/test` sa provajderom anthropic, ocena i dorada `prompts/natalija.md`. Prvi živi poziv proverava i putanju `fallbacks` u server/llm.js.
+  3. **Faza 6 (čeka API ključ):** `.env` (`LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `LLM_MODEL`), `/test` sa provajderom anthropic, ocena i dorada `prompts/natalija.md`. Prvi živi poziv proverava i putanju `fallbacks` u server/llm.js. Proba bez API-ja (decembar 2026) je prošla 32/32 — videti belešku „DRUGA PROBA“; uporediti prave odgovore sa tom simulacijom.
+  3a. **Otvorene uređivačke odluke (čekaju korisnika/istoričare):** (a) pravilo da Natalija ne prepričava ogovaranja o intimnom životu imenovanih osoba (odlomci okt. 1918, 1916); (b) godina venčanja 1905 (predgovor) ili 1906 (dnevnik 3. 7. 1917); (c) predgovor kaže da dnevnik počinje 22. 10. 1915, a prvi zapis je od 21. 10.; (d) `kontekst.md` ne kaže do kada je Srbija koristila stari kalendar.
   4. Portret (`public/img/portret.jpg`), `data/kontekst.md` na proveru istoričarima.
   5. Opciono (Faza 9): vektorska pretraga, „На данашњи дан“, test Ollame.
